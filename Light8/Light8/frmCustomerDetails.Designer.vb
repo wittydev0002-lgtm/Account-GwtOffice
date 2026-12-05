@@ -1406,7 +1406,7 @@ Partial Class frmCustomerDetails
         Me.KryptonLabel46.Name = "KryptonLabel46"
         Me.KryptonLabel46.Size = New System.Drawing.Size(123, 20)
         Me.KryptonLabel46.TabIndex = 0
-        Me.KryptonLabel46.Values.Text = "BP Number"
+        Me.KryptonLabel46.Values.Text = "Company Reg. No."
         '
         'txtVatNumber
         '

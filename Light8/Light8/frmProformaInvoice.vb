@@ -758,7 +758,8 @@ RaiseErr:
         strPublicDeliverAddress3 = Nothing
         strPublicDeliverAddress4 = Nothing
         If boolAbort = True Then Exit Sub
-        intPublicConvertedDocumentNumber = CStr(gwt_comm.GetNextDocumentNumber("Proforma"))
+        'The new invoice takes its number from the invoice numbers, not from the pro forma numbers
+        intPublicConvertedDocumentNumber = CStr(gwt_comm.GetNextDocumentNumber("Invoices"))
         gwt_comm.SaveConvertedInvoice(dGrid, txtTerms.Text, cboPersonnel.Text, CDbl(lblPayable.Text), dtSetDate, CDbl(lblTaxes.Text))
     End Sub
 

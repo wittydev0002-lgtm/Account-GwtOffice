@@ -174,6 +174,7 @@ RaiseErr:
                 & "WHERE AccountNumber = '" & txtAccountNo.Text & "'", cnn)
         End If
         objCommand.ExecuteNonQuery()
+        GtiSaveRegistrationNumber()
         Exit Sub
 RaiseErr:
         boolAbort = True
@@ -197,12 +198,15 @@ RaiseErr:
                 If Not IsDBNull(objReader(1).ToString) Then .Rows(.Rows.Count - 1).Cells(1).Value = objReader(1).ToString
                 If Not IsDBNull(objReader(2).ToString) Then .Rows(.Rows.Count - 1).Cells(2).Value = objReader(2).ToString
                 If Not IsDBNull(objReader(3).ToString) Then
-                    If UCase(objReader(4).ToString) = "PURCHASES" Then
+                    'Supplier invoices and bills increase what is owed; payments, refunds and reversals reduce it.
+                    '(Payments are stored as negative amounts by one screen and positive by another, so the size of the amount is used.)
+                    Dim strType As String = UCase(Trim(objReader(4).ToString))
+                    If strType = "PURCHASES" Or strType = "INVOICE" Or strType = "BILL ENTRY" Then
                         .Rows(.Rows.Count - 1).Cells(4).Value = Format(CDbl(objReader(3).ToString), "##0.00")
                         dblMovingBalance = dblMovingBalance + CDbl(objReader(3).ToString)
                     Else
-                        dblMovingBalance = dblMovingBalance - CDbl(objReader(3).ToString)
-                        .Rows(.Rows.Count - 1).Cells(5).Value = Format(CDbl(objReader(3).ToString), "##0.00")
+                        dblMovingBalance = dblMovingBalance - Math.Abs(CDbl(objReader(3).ToString))
+                        .Rows(.Rows.Count - 1).Cells(5).Value = Format(Math.Abs(CDbl(objReader(3).ToString)), "##0.00")
                     End If
                 End If
                 .Rows(.Rows.Count - 1).Cells(6).Value = objReader(4)

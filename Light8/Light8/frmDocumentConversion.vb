@@ -81,6 +81,8 @@ RaiseErr:
         cboSupplierName.Text = strSelectedAccountName
         txtAddress.Text = strPublicDeliverAddress1 & vbCrLf & strPublicDeliverAddress2 & _
             vbCrLf & strPublicDeliverAddress3 & vbCrLf & strPublicDeliverAddress4
+        'The document already belongs to a customer account: keep it, so the user does not have to pick the customer again
+        If Not String.IsNullOrEmpty(strSelectedAccount) Then txtAccountNumber.Text = strSelectedAccount
     End Sub
 
     Private Sub LoadCustomers()

@@ -645,7 +645,7 @@ RaiseErr:
                     If Not String.IsNullOrEmpty(strPublicVatControlAccount) Then
                         strSql = "INSERT INTO LedgerTransactions ([TransactionDate], [AccountNumber], [Amount], [TransactionType], " _
                             & "[ContraAccount], [Description], [UserName], [UserBranch], [Reference], [CostCode], [LinkedProject], " _
-                            & "[SpecialKey]) VALUES ('" & strDate & "', '" & strPublicVatControlAccount & "', " & dblAmount & ", '" & strContraType & "', " _
+                            & "[SpecialKey]) VALUES ('" & strDate & "', '" & strPublicVatControlAccount & "', " & dblVatAmount & ", '" & strContraType & "', " _
                             & "'" & strCashbookAccount & "', '" & strDescription & "', '" & strUserName & "', '" & strUserBranch & "', " _
                             & "'" & strReference & "', " & intCostCenter & ", " & intProjectNo & ", " & intSpecialKey & ")"
                         objCommand = New Data.OleDb.OleDbCommand(strSql, cnn)
@@ -703,7 +703,8 @@ RaiseErr:
                 Case Is = UCase("DEBIT")
                     If boolPublicAutoCalculateReceiptsVat = True Then
                         If chkVatStatus.Checked = True Then
-                            dblComputedVat = CDbl(txtAmount.Text) * (100 / (100 + dblSalesTaxRate))
+                            'VAT part of an amount that already includes VAT
+                            dblComputedVat = CDbl(txtAmount.Text) - (CDbl(txtAmount.Text) * (100 / (100 + dblSalesTaxRate)))
                         Else
                             dblComputedVat = CDbl(txtAmount.Text) * (dblSalesTaxRate / 100)
                         End If

@@ -97,7 +97,7 @@ RaiseErr:
         With dgrid
             While objReader.Read
                 .Rows.Add(1)
-                For p = 0 To .ColumnCount - 1
+                For p = 0 To 15
                     If p = 0 Or p = 3 Or p = 7 Or p = 11 Or p = 13 Then
                         Dim strDate As String = Nothing
                         If Not IsDBNull(objReader(p).ToString) Then
@@ -114,6 +114,8 @@ RaiseErr:
             End While
             objReader.Close()
         End With
+
+        GtiAfterLoad()
 
         'Get the project details
         objCommand = New Data.OleDb.OleDbCommand("SELECT CAST(InitialValue AS DECIMAL (30,2)), " _
@@ -397,6 +399,7 @@ RaiseErr:
         lblPayBeforeVat.Text = Format(0, "#,##0.00")
         lblBalance.Text = Format(dblBalance, "#,##0.00")
 
+        GtiRecalcRetention()
         CalcuteRevisedValue()
 
     End Sub
@@ -433,6 +436,7 @@ RaiseErr:
     End Sub
 
     Private Sub dGrid_CellEndEdit(ByVal sender As Object, ByVal e As System.Windows.Forms.DataGridViewCellEventArgs) Handles dgrid.CellEndEdit
+        If GtiIsTextColumn(e.ColumnIndex) Then Exit Sub
         If e.ColumnIndex = 0 Or e.ColumnIndex = 1 Or
             e.ColumnIndex = 3 Or e.ColumnIndex = 4 Or
             e.ColumnIndex = 7 Or e.ColumnIndex = 8 Or
@@ -479,6 +483,7 @@ RaiseErr:
                 "Invalid Project Details", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             Exit Sub
         End If
+        If Not GtiValidateBeforeSave() Then Exit Sub
         SaveProjectData()
     End Sub
 
@@ -568,7 +573,7 @@ RaiseErr:
                 End If
                 If Not Object.Equals(Convert.ToString(.Rows(i).Cells(6).Value), "") Then
                     If IsNumeric(.Rows(i).Cells(6).Value.ToString) Then
-                        dblInvoiceAmtWithVat = CInt(.Rows(i).Cells(6).Value.ToString)
+                        dblInvoiceAmtWithVat = CDbl(.Rows(i).Cells(6).Value.ToString)
                     End If
                 End If
                 If Not Object.Equals(Convert.ToString(.Rows(i).Cells(7).Value), "") Then
@@ -665,6 +670,8 @@ RaiseErr:
             & "RevisedValue = " & CDbl(lblRevisedValue.Text) & " WHERE ContractNumber = " & intSelectedProjectNumber & ""
         Dim objCmd As New Data.OleDb.OleDbCommand(strSql, cnn)
         objCmd.ExecuteNonQuery()
+
+        GtiAfterSave()
 
         '0775040043 Rodney Whatsapp
         MessageBox.Show("Project Transaction History saved successfully", "Process Success", MessageBoxButtons.OK, MessageBoxIcon.Information)

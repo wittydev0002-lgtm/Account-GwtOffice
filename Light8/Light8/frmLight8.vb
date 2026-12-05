@@ -344,6 +344,7 @@ Public Class frmLight8
         End If
 
         GtiAddSettingsButtons()
+        GtiAddProjectButtons()
         GtiApplyAccessLevel()
 
         HomePageUserPreferences()
@@ -419,6 +420,29 @@ Public Class frmLight8
         End Using
     End Sub
 
+    Private WithEvents btnGtiProjectSummary As DevComponents.DotNetBar.ButtonItem
+
+    'Adds "Project Summary" to the Projects page
+    Private Sub GtiAddProjectButtons()
+        If btnGtiProjectSummary IsNot Nothing Then Exit Sub
+        btnGtiProjectSummary = New DevComponents.DotNetBar.ButtonItem("btnGtiProjectSummary")
+        btnGtiProjectSummary.BeginGroup = True
+        btnGtiProjectSummary.ButtonStyle = btnProjectClaims.ButtonStyle
+        btnGtiProjectSummary.ImagePaddingHorizontal = btnProjectClaims.ImagePaddingHorizontal
+        btnGtiProjectSummary.ImagePaddingVertical = btnProjectClaims.ImagePaddingVertical
+        btnGtiProjectSummary.Shape = New DevComponents.DotNetBar.RoundRectangleShapeDescriptor()
+        btnGtiProjectSummary.Symbol = btnProjectClaims.Symbol
+        btnGtiProjectSummary.SymbolSet = btnProjectClaims.SymbolSet
+        btnGtiProjectSummary.Text = "Project Summary<br/><font color=""Gray"">Contract values, variations, claims, payments and balances of all projects</font>"
+        ItemPanel6.Items.Insert(ItemPanel6.Items.IndexOf(btnProjectClaims) + 1, btnGtiProjectSummary)
+        ItemPanel6.RecalcLayout()
+    End Sub
+
+    Private Sub btnGtiProjectSummary_Click(sender As Object, e As System.EventArgs) Handles btnGtiProjectSummary.Click
+        Dim frm As New frmGtiProjectSummary
+        AddTabbedForm(frm, tabProjects, DevComponents.DotNetBar.eTabItemColor.OfficeMobile2014Blue)
+    End Sub
+
     'Shows each user only the parts of the program that belong to the user's access level
     Private Sub GtiApplyAccessLevel()
         Select Case GtiCurrentAccessLevel
@@ -454,6 +478,7 @@ Public Class frmLight8
                 Settings.Visible = False
                 btnProjectsListings.Visible = False
                 btnProjectClaims.Visible = False
+                btnGtiProjectSummary.Visible = False
                 ItemPanel6.RecalcLayout()
                 SideNav1.SelectedItem = SideNavItem7
                 Dim frmJobs As New frmJobsAndServices

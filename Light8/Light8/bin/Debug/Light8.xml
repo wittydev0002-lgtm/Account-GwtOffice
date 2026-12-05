@@ -35,6 +35,12 @@ Light8
  </summary>
  <remarks></remarks>
 </member>
+<member name="M:Light8.frmProjectClaims.GtiIsTextColumn(System.Int32)">
+ <summary>Columns this file looks after; the older number formatting of the grid must leave them alone.</summary>
+</member>
+<member name="M:Light8.frmProjectClaims.OpenProject(System.Int32)">
+ <summary>Opens the claims of one project directly (used by the project summary).</summary>
+</member>
 <member name="T:Light8.frmReplace">
  <summary>
  This class provides four subroutines used to:
@@ -84,6 +90,33 @@ Light8
  so the previous version of the program keeps working on the same database.
  </summary>
 </member>
+<member name="M:Light8.GtiCore.GtiEnsureConstructionSchema">
+ <summary>
+ Phase 2 (construction): variations register, the two free "Other" lines, retention and the claim history log.
+ Only adds columns and tables.
+ </summary>
+</member>
+<member name="M:Light8.GtiCore.GtiVatFraction">
+ <summary>VAT rate of the company as a fraction (15 percent = 0.15).</summary>
+</member>
+<member name="M:Light8.GtiCore.GtiNumber(System.Object)">
+ <summary>Number typed by the user or read from the database; anything that is not a number counts as zero.</summary>
+</member>
+<member name="M:Light8.GtiCore.GtiTryParseGridDate(System.Object,System.DateTime@)">
+ <summary>Reads a date typed as dd-MM-yyyy (the format of the claims screen). Returns False when it is not a date.</summary>
+</member>
+<member name="M:Light8.GtiCore.GtiApprovedVariations(System.Int32)">
+ <summary>
+ Total of the approved variations of a project. Only the approved amount of an approved variation
+ adds to the contract value.
+ </summary>
+</member>
+<member name="M:Light8.GtiCore.GtiApplyVariationsToProject(System.Int32)">
+ <summary>
+ Writes the approved variations total to the project and recalculates the revised value,
+ with the same sum as the claims screen: (contract + variations + other 1 + other 2) plus VAT.
+ </summary>
+</member>
 <member name="M:Light8.GtiCore.GtiLogActivity(System.String,System.String)">
  <summary>Writes a line to the existing activity log (who changed what, and when).</summary>
 </member>
@@ -127,6 +160,23 @@ Light8
 </member>
 <member name="M:Light8.frmGtiDocumentNumbers.ExistingDocuments(Light8.frmGtiDocumentNumbers.DocumentType,System.Int64)">
  <summary>Number of saved documents in the 1000 numbers starting at the given number.</summary>
+</member>
+<member name="T:Light8.frmGtiVariations">
+ <summary>
+ Variations register of one project: what was quoted, what was finally approved, the status,
+ and the instruction (site instruction, engineer's instruction, client order) each variation came from.
+ Only the approved amount of an approved variation adds to the contract value.
+ </summary>
+</member>
+<member name="P:Light8.frmGtiVariations.Saved">
+ <summary>True when the register was saved, so the caller reloads the project figures.</summary>
+</member>
+<member name="T:Light8.frmGtiProjectSummary">
+ <summary>
+ Contract summary of every project on one screen: original contract value, approved variations, revised totals,
+ certified claims, invoiced, credit notes, received, balance, retention held and what is still to invoice.
+ The figures are calculated the same way as on the Project Claims screen.
+ </summary>
 </member>
 <member name="M:Light8.QRCodePrinter.GenerateAndPrintQRCode(System.String,System.Int32,System.Int32,System.String,System.Int32,System.Int32)">
  <summary>

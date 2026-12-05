@@ -199,11 +199,133 @@ Module GtiCore
             GtiAddColumn("ProjectsMain", "SiteContact", "NVARCHAR(150) NOT NULL DEFAULT ''")
             GtiAddColumn("ProjectsMain", "SitePhone", "NVARCHAR(70) NOT NULL DEFAULT ''")
             GtiAddColumn("ProjectsMain", "ProjectStatus", "NVARCHAR(30) NOT NULL DEFAULT 'Active'")
+            GtiEnsureConstructionSchema()
         Catch ex As Exception
             MessageBox.Show("The database could not be prepared for this version of the program." & vbCrLf & vbCrLf & ex.Message,
                 "Database Update", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End Try
     End Sub
+
+    ''' <summary>
+    ''' Phase 2 (construction): variations register, the two free "Other" lines, retention and the claim history log.
+    ''' Only adds columns and tables.
+    ''' </summary>
+    Private Sub GtiEnsureConstructionSchema()
+        ' The two adjustment lines of a project keep their amounts in the existing ConBrackets and Overtime columns;
+        ' the label of each line is now typed by the user.
+        If GtiTableExists("ProjectsMain") AndAlso Not GtiColumnExists("ProjectsMain", "Other1Label") Then
+            GtiAddColumn("ProjectsMain", "Other1Label", "NVARCHAR(60) NOT NULL DEFAULT ''")
+            GtiAddColumn("ProjectsMain", "Other2Label", "NVARCHAR(60) NOT NULL DEFAULT ''")
+            ' Projects that already use these lines keep the name the amount was entered under.
+            GtiExecute("UPDATE ProjectsMain SET Other1Label = 'Con Brackets' WHERE ISNULL(ConBrackets, 0) <> 0")
+            GtiExecute("UPDATE ProjectsMain SET Other2Label = 'Overtime' WHERE ISNULL(Overtime, 0) <> 0")
+        End If
+        GtiAddColumn("ProjectsMain", "RetentionPercent", "FLOAT NOT NULL DEFAULT 0")
+
+        ' Company registration number of a supplier (clients already have theirs on the client card).
+        GtiAddColumn("Suppliers", "RegistrationNumber", "NVARCHAR(50) NOT NULL DEFAULT ''")
+
+        GtiAddColumn("ConstructionClaimsHistory", "WorkDoneValue", "FLOAT NOT NULL DEFAULT 0")
+        GtiAddColumn("ConstructionClaimsHistory", "CertifiedDate", "SMALLDATETIME NULL")
+        GtiAddColumn("ConstructionClaimsHistory", "RetentionPercent", "FLOAT NOT NULL DEFAULT 0")
+
+        If Not GtiTableExists("GtiProjectVariations") Then
+            GtiExecute("CREATE TABLE GtiProjectVariations (" _
+                & "VariationId INT IDENTITY(1,1) NOT NULL PRIMARY KEY, " _
+                & "ProjectNumber INT NOT NULL, " _
+                & "VariationNumber INT NOT NULL, " _
+                & "VariationDate SMALLDATETIME NULL, " _
+                & "Description NVARCHAR(500) NOT NULL DEFAULT '', " _
+                & "QuotedAmount FLOAT NOT NULL DEFAULT 0, " _
+                & "ApprovedAmount FLOAT NOT NULL DEFAULT 0, " _
+                & "Status NVARCHAR(20) NOT NULL DEFAULT 'Pending', " _
+                & "InstructionType NVARCHAR(40) NOT NULL DEFAULT '', " _
+                & "InstructionNumber NVARCHAR(60) NOT NULL DEFAULT '', " _
+                & "InstructionDate SMALLDATETIME NULL, " _
+                & "UserName NVARCHAR(100) NOT NULL DEFAULT '', " _
+                & "SavedOn DATETIME NOT NULL DEFAULT GETDATE())")
+        End If
+
+        If Not GtiTableExists("GtiClaimLog") Then
+            GtiExecute("CREATE TABLE GtiClaimLog (" _
+                & "LogId INT IDENTITY(1,1) NOT NULL PRIMARY KEY, " _
+                & "ProjectNumber INT NOT NULL, " _
+                & "ClaimNumber INT NOT NULL DEFAULT 0, " _
+                & "ChangedOn DATETIME NOT NULL DEFAULT GETDATE(), " _
+                & "UserName NVARCHAR(100) NOT NULL DEFAULT '', " _
+                & "Detail NVARCHAR(500) NOT NULL DEFAULT '')")
+        End If
+    End Sub
+
+#End Region
+
+#Region "Construction figures"
+
+    Public Const GtiVariationApproved As String = "Approved"
+    Public Const GtiVariationPending As String = "Pending"
+    Public Const GtiVariationRejected As String = "Rejected"
+
+    ''' <summary>VAT rate of the company as a fraction (15 percent = 0.15).</summary>
+    Public Function GtiVatFraction() As Double
+        Return dblSalesTaxRate / 100
+    End Function
+
+    ''' <summary>Number typed by the user or read from the database; anything that is not a number counts as zero.</summary>
+    Public Function GtiNumber(ByVal value As Object) As Double
+        If value Is Nothing OrElse IsDBNull(value) Then Return 0
+        Dim text As String = Trim(value.ToString())
+        If text = "" Then Return 0
+        Dim result As Double
+        If Double.TryParse(text, result) Then Return result
+        Return 0
+    End Function
+
+    ''' <summary>Reads a date typed as dd-MM-yyyy (the format of the claims screen). Returns False when it is not a date.</summary>
+    Public Function GtiTryParseGridDate(ByVal value As Object, ByRef result As Date) As Boolean
+        If value Is Nothing OrElse IsDBNull(value) Then Return False
+        Dim text As String = Trim(value.ToString()).Replace("/", "-").Replace("?", "").Replace(" ", "")
+        If text = "" OrElse text = "--" Then Return False
+        Return Date.TryParseExact(text, New String() {"dd-MM-yyyy", "d-M-yyyy", "dd-M-yyyy", "d-MM-yyyy"},
+            Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, result)
+    End Function
+
+    ''' <summary>
+    ''' Total of the approved variations of a project. Only the approved amount of an approved variation
+    ''' adds to the contract value.
+    ''' </summary>
+    Public Function GtiApprovedVariations(ByVal projectNumber As Integer) As Double
+        Return GtiNumber(GtiScalar("SELECT SUM(ApprovedAmount) FROM GtiProjectVariations WHERE ProjectNumber = ? AND Status = ?",
+            projectNumber, GtiVariationApproved))
+    End Function
+
+    Public Function GtiVariationCount(ByVal projectNumber As Integer) As Integer
+        Return CInt(GtiNumber(GtiScalar("SELECT COUNT(*) FROM GtiProjectVariations WHERE ProjectNumber = ?", projectNumber)))
+    End Function
+
+    ''' <summary>
+    ''' Writes the approved variations total to the project and recalculates the revised value,
+    ''' with the same sum as the claims screen: (contract + variations + other 1 + other 2) plus VAT.
+    ''' </summary>
+    Public Sub GtiApplyVariationsToProject(ByVal projectNumber As Integer)
+        Dim approved As Double = GtiApprovedVariations(projectNumber)
+        GtiExecute("UPDATE ProjectsMain SET VariationOrders = ?, " _
+            & "RevisedValue = ROUND((ISNULL(InitialValue, 0) + ? + ISNULL(ConBrackets, 0) + ISNULL(Overtime, 0)) * ?, 2) " _
+            & "WHERE ContractNumber = ?", approved, approved, 1 + GtiVatFraction(), projectNumber)
+    End Sub
+
+    Public Sub GtiLogClaim(ByVal projectNumber As Integer, ByVal claimNumber As Integer, ByVal detail As String)
+        Try
+            If detail.Length > 500 Then detail = detail.Substring(0, 500)
+            GtiExecute("INSERT INTO GtiClaimLog (ProjectNumber, ClaimNumber, UserName, Detail) VALUES (?, ?, ?, ?)",
+                projectNumber, claimNumber, strUserName & "", detail)
+        Catch ex As Exception
+            ' The log must never stop the user's work.
+        End Try
+    End Sub
+
+#End Region
+
+#Region "Activity log"
 
     ''' <summary>Writes a line to the existing activity log (who changed what, and when).</summary>
     Public Sub GtiLogActivity(ByVal tableName As String, ByVal activity As String)

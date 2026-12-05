@@ -2147,6 +2147,24 @@
     <Compile Include="frmGtiDocumentNumbers.vb">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="frmGtiVariations.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiProjectSummary.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmProjectClaims.Gti.vb">
+      <DependentUpon>frmProjectClaims.vb</DependentUpon>
+    </Compile>
+    <Compile Include="frmSupplierDetails.Gti.vb">
+      <DependentUpon>frmSupplierDetails.vb</DependentUpon>
+    </Compile>
+    <Compile Include="frmSupplierListing.Gti.vb">
+      <DependentUpon>frmSupplierListing.vb</DependentUpon>
+    </Compile>
+    <Compile Include="frmQuotation.Gti.vb">
+      <DependentUpon>frmQuotation.vb</DependentUpon>
+    </Compile>
     <Compile Include="modEmail.vb" />
     <Compile Include="modReports.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
