@@ -129,6 +129,171 @@ Light8
 <member name="M:Light8.GtiCore.GtiResolveConnection(System.String)">
  <summary>Returns the usable connection string for a stored line (older, unprotected lines are returned as they are).</summary>
 </member>
+<member name="T:Light8.GtiJobs">
+ <summary>
+ Phase 3 (job operations): job sheets with labour, materials, photos and sign-off, the tool register,
+ the serial number and warranty register, and material purchases per project.
+ Only adds tables; nothing that existed before is changed.
+ </summary>
+</member>
+<member name="F:Light8.GtiJobs.GtiMaxJobPhotos">
+ <summary>A job sheet holds at most this many photos.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiRunLong(System.Data.OleDb.OleDbTransaction,System.String,System.Object[])">
+ <summary>
+ Runs a statement inside an optional transaction. Pictures (Byte arrays) and long texts are passed with
+ their long OLE DB types, which the normal helper does not do.
+ </summary>
+</member>
+<member name="T:Light8.GtiJobs.GtiNullBinary">
+ <summary>Marks an empty picture parameter, so the database receives a NULL of the right type.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiDbDate(System.Nullable{System.DateTime})">
+ <summary>A date for the database ('yyyy-MM-dd'), or NULL.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiResizeToJpeg(System.Drawing.Image,System.Int32,System.Int64)">
+ <summary>
+ Makes a JPEG no larger than the given size from a picture. Photos from a phone or camera are several megabytes;
+ they are stored reduced so the database stays small and the lists open quickly.
+ </summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiLoadPicture(System.Byte[])">
+ <summary>Opens a picture file and turns it the right way up (phones store the rotation separately).</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiUserNames">
+ <summary>Login names of the users, technicians first.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiEmployeeNames">
+ <summary>Names of the employees, for labour lines and tool allocation.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiProjectCaption(System.Int32)">
+ <summary>"number - name" of a project, or an empty text.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiJobHours(System.Int32)">
+ <summary>Total hours booked on a job sheet.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiWarrantyStatus(System.Nullable{System.DateTime},System.Nullable{System.DateTime},System.Int32)">
+ <summary>Warranty state of a registered item on a given day.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiMaterialBought(System.Int32,System.Int32,System.Int32)">
+ <summary>Quantity of a project material that was bought so far. One purchase order or one purchase can be left out (when it is being saved again).</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiPurchaseWarnings(System.Int32,System.Double,System.String,System.String,System.Int32,System.Int32)">
+ <summary>
+ The warnings for buying a quantity of a project material: more than was quoted, or what looks like the same purchase twice.
+ An empty list means there is nothing to warn about.
+ </summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiConfirmPurchaseWarnings(System.Windows.Forms.IWin32Window,System.Collections.Generic.List{System.String},System.String)">
+ <summary>Shows purchase warnings and asks whether to go on. True when there are none or the user accepts them.</summary>
+</member>
+<member name="M:Light8.GtiJobs.GtiExportGrid(System.Windows.Forms.Form,System.Windows.Forms.DataGridView,System.String)">
+ <summary>Saves a grid as a file that opens in Excel.</summary>
+</member>
+<member name="T:Light8.GtiJobSheetPrinter">
+ <summary>
+ Prints a job sheet: company heading, job details, work done, labour, materials, photos and the sign-off.
+ The sheet runs over as many pages as it needs.
+ </summary>
+</member>
+<member name="M:Light8.GtiJobSheetPrinter.Preview(System.Windows.Forms.Form,System.Int32)">
+ <summary>Shows the print preview of a job sheet. From the preview it can be printed.</summary>
+</member>
+<member name="M:Light8.GtiJobSheetPrinter.CountPages(System.Int32)">
+ <summary>Number of pages the sheet needs on the default printer. Used by the tests.</summary>
+</member>
+<member name="T:Light8.GtiUi">
+ <summary>Small building blocks shared by the job operations screens.</summary>
+</member>
+<member name="M:Light8.GtiUi.GtiStyleListGrid(System.Windows.Forms.DataGridView)">
+ <summary>Gives a list grid the same look on every screen: read-only, one full row selected.</summary>
+</member>
+<member name="M:Light8.GtiUi.GtiPickerDate(System.Windows.Forms.DateTimePicker)">
+ <summary>The date of a picker, or nothing when its check box is switched off.</summary>
+</member>
+<member name="M:Light8.GtiUi.GtiSelectedCell(System.Windows.Forms.DataGridView,System.String)">
+ <summary>Value of a named column of the selected grid row, or an empty text.</summary>
+</member>
+<member name="M:Light8.GtiUi.GtiReselect(System.Windows.Forms.DataGridView,System.String,System.String)">
+ <summary>Selects the row again that was selected before a list was reloaded.</summary>
+</member>
+<member name="M:Light8.GtiUi.GtiShowTable(System.Windows.Forms.Form,System.String,System.Data.DataTable,System.String)">
+ <summary>Shows a read-only list in its own window, with Print and Export.</summary>
+</member>
+<member name="M:Light8.GtiUi.GtiPickRows(System.Windows.Forms.Form,System.String,System.String,System.Data.DataTable,System.Boolean,System.String)">
+ <summary>
+ Shows lines with a tick box in front and returns the lines the user ticked (nothing when cancelled).
+ Columns whose name starts with an underscore are not shown.
+ </summary>
+</member>
+<member name="T:Light8.GtiInputDialog">
+ <summary>
+ A small input window that is built line by line: caption on the left, field on the right, OK and Cancel below.
+ </summary>
+</member>
+<member name="F:Light8.GtiInputDialog.Check">
+ <summary>Returns the message to show when something is missing or wrong, or an empty text when all is well.</summary>
+</member>
+<member name="F:Light8.GtiInputDialog.Confirm">
+ <summary>Optional last step (for example a warning the user can accept). False keeps the window open.</summary>
+</member>
+<member name="M:Light8.GtiInputDialog.AddNote(System.String,System.Int32)">
+ <summary>A line of explanation over the full width.</summary>
+</member>
+<member name="T:Light8.frmGtiTools">
+ <summary>
+ Tool register: every tool with where it is now. A tool is given out to an employee, a job sheet or a project,
+ and comes back with a return date and condition. The history of each tool is kept.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiTools.AllocationText(System.Data.DataRow)">
+ <summary>"Employee: name", "Job sheet 12 (name)" or "Project 43 - name (name)".</summary>
+</member>
+<member name="M:Light8.frmGtiTools.AllocationHistory(System.String,System.Object[])">
+ <summary>Allocations as a list for the screen: one line per time a tool was given out.</summary>
+</member>
+<member name="T:Light8.frmGtiEquipment">
+ <summary>
+ Serial numbers and warranties of main equipment. An item is flagged with the date, linked to the customer invoice,
+ the client and the project, and the supplier invoice or receipt it was bought on. The warranty starts on the invoice date.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiEquipment.#ctor(System.Int32)">
+ <param name="projectNumber">When given, only the items of this project are listed.</param>
+</member>
+<member name="M:Light8.frmGtiEquipment.EditItem(System.Windows.Forms.Form,System.Int32,System.Int32)">
+ <summary>Opens the card of one item. Returns True when it was saved.</summary>
+</member>
+<member name="T:Light8.frmGtiProjectMaterials">
+ <summary>
+ Materials of one project: the quantities that were quoted, what was bought against them and what is still to buy.
+ Buying more than was quoted, or what looks like the same purchase twice, gives a warning before it is saved.
+ </summary>
+</member>
+<member name="T:Light8.frmGtiProjectHistory">
+ <summary>
+ Everything that happened on one project in date order: variations, claims, invoices, payments, purchase orders,
+ materials bought, job sheets, tools given out and equipment registered.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiProjectHistory.LoadData">
+ <summary>Collects the events of the project. Each source is read on its own, so one missing table does not hide the rest.</summary>
+</member>
+<member name="T:Light8.frmGtiJobSheets">
+ <summary>
+ List of job sheets. Office users see every job sheet and can create new ones.
+ A technician sees only the job sheets that are allocated to him or her.
+ </summary>
+</member>
+<member name="T:Light8.frmGtiJobSheet">
+ <summary>
+ One job sheet: who it is for, what has to be done, the work done, labour hours, materials used,
+ up to five photos, and the customer's sign-off with the place where it was signed.
+ </summary>
+</member>
+<member name="T:Light8.frmGtiSignaturePad">
+ <summary>A box to sign in with the mouse, a pen or a finger on a touch screen.</summary>
+</member>
 <member name="T:Light8.frmGtiClientProjects">
  <summary>
  All projects / sites of one client on a single screen, with the site details of each project.

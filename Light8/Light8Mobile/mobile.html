@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5f7a">
+<title>Job Sheets</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; color: #1c2a33; background: #eef2f4; -webkit-text-size-adjust: 100%; }
+  header { position: sticky; top: 0; z-index: 5; background: #1f5f7a; color: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header button { background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 6px; padding: 8px 12px; font-size: 15px; }
+  main { padding: 12px; max-width: 760px; margin: 0 auto; padding-bottom: 96px; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: #1f5f7a; text-transform: uppercase; letter-spacing: .04em; }
+  label { display: block; font-size: 13px; color: #5a6b75; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid #c3ced4; border-radius: 8px; background: #fff; color: inherit; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:disabled, select:disabled, textarea:disabled { background: #f1f4f5; color: #55636b; }
+  button { font: inherit; cursor: pointer; }
+  .btn { display: inline-block; border: 0; border-radius: 8px; padding: 12px 16px; background: #1f5f7a; color: #fff; font-weight: 600; }
+  .btn.light { background: #e3eaee; color: #1f5f7a; }
+  .btn.green { background: #2e7d4f; }
+  .btn.red { background: #fff; color: #b3261e; border: 1px solid #e3b5b1; }
+  .btn.small { padding: 8px 12px; font-size: 14px; font-weight: 500; }
+  .btn:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  .muted { color: #6b7b85; font-size: 14px; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 600; background: #dbe6ec; color: #1f5f7a; }
+  .badge.progress { background: #fde9c8; color: #8a5300; }
+  .badge.done { background: #d5efdf; color: #1d6b40; }
+  .job { display: block; width: 100%; text-align: left; border: 0; }
+  .job .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .job .num { font-weight: 700; font-size: 17px; }
+  .kv { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; font-size: 15px; }
+  .kv div:nth-child(odd) { color: #6b7b85; font-size: 13px; padding-top: 2px; }
+  .kv a { color: #1f5f7a; }
+  .pre { white-space: pre-wrap; }
+  .line { border: 1px solid #dde4e8; border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #fafcfc; }
+  .line .remove { margin-top: 8px; }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .photo { border: 1px solid #dde4e8; border-radius: 8px; padding: 6px; background: #fafcfc; }
+  .photo img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; display: block; background: #e3eaee; }
+  .photo input { margin-top: 6px; padding: 6px; font-size: 14px; }
+  .photo button { margin-top: 6px; width: 100%; }
+  canvas.sign { width: 100%; height: 180px; border: 1px dashed #8fa3ad; border-radius: 8px; background: #fff; touch-action: none; display: block; }
+  img.signature { max-width: 100%; border: 1px solid #dde4e8; border-radius: 8px; background: #fff; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #d5dde2; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; z-index: 6; }
+  .bar .btn { flex: 1; }
+  #toast { position: fixed; left: 12px; right: 12px; bottom: 84px; z-index: 20; padding: 12px 14px; border-radius: 8px; color: #fff; background: #23323a; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  #toast.error { background: #b3261e; }
+  #toast.good { background: #2e7d4f; }
+  #viewer { position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 30; display: none; align-items: center; justify-content: center; }
+  #viewer img { max-width: 100%; max-height: 100%; }
+  #busy { position: fixed; inset: 0; background: rgba(255,255,255,.55); z-index: 25; display: none; align-items: center; justify-content: center; font-weight: 600; color: #1f5f7a; }
+  .hidden { display: none !important; }
+  .login { max-width: 380px; margin: 8vh auto 0; }
+  .login h2 { text-transform: none; font-size: 20px; letter-spacing: 0; }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" class="hidden" type="button">&#8592; Jobs</button>
+  <h1 id="title">Job Sheets</h1>
+  <button id="logout" class="hidden" type="button">Log out</button>
+</header>
+
+<main>
+  <section id="viewLogin" class="hidden">
+    <div class="card login">
+      <h2>Job Sheets</h2>
+      <div class="muted">Log in with your Light8 user name and password.</div>
+      <form id="loginForm" autocomplete="on">
+        <label for="user">User name</label>
+        <input id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <div style="margin-top:16px"><button class="btn" style="width:100%" type="submit">Log in</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="viewList" class="hidden">
+    <div id="listInfo" class="muted" style="margin:4px 2px 10px"></div>
+    <div id="jobs"></div>
+    <div style="text-align:center;margin-top:8px"><button id="reload" class="btn light small" type="button">Refresh</button></div>
+  </section>
+
+  <section id="viewJob" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:19px;font-weight:700" id="jobNo"></div><span class="badge" id="jobStatus"></span>
+      </div>
+      <div class="kv" id="jobFacts"></div>
+      <div id="startBox" style="margin-top:12px"><button id="start" class="btn green" style="width:100%" type="button">Start job</button></div>
+      <div id="readOnly" class="muted hidden" style="margin-top:10px">The office has reviewed this job sheet. It can be viewed here but not changed.</div>
+    </div>
+
+    <div class="card">
+      <h2>Work done</h2>
+      <textarea id="workDone" placeholder="Describe the work that was done"></textarea>
+      <label for="notes">Notes</label>
+      <textarea id="notes" style="min-height:64px" placeholder="Anything the office should know"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Labour <span class="muted" id="hoursTotal" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div id="labour"></div>
+      <button id="addLabour" class="btn light small" type="button">+ Add labour</button>
+    </div>
+
+    <div class="card">
+      <h2>Materials used</h2>
+      <div id="materials"></div>
+      <button id="addMaterial" class="btn light small" type="button">+ Add material</button>
+    </div>
+
+    <div class="card">
+      <h2>Photos <span class="muted" id="photoCount" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="photos" id="photos"></div>
+      <div style="margin-top:10px">
+        <button id="addPhoto" class="btn light small" type="button">+ Add photo</button>
+        <input id="photoFile" type="file" accept="image/*" class="hidden">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Location</h2>
+      <input id="location" maxlength="300" placeholder="Where the work was done (room, floor, unit...)">
+      <div style="margin-top:8px"><button id="gps" class="btn light small" type="button">Use my GPS position</button> <span class="muted" id="gpsText"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Customer sign-off</h2>
+      <div id="signed" class="hidden">
+        <img class="signature" id="signatureImage" alt="Signature">
+        <div class="muted" id="signedInfo" style="margin:6px 0 10px"></div>
+        <button id="signAgain" class="btn light small" type="button">Sign again</button>
+      </div>
+      <div id="signPad">
+        <label for="signedBy">Name of the person who signs</label>
+        <input id="signedBy" maxlength="150" autocomplete="off">
+        <label>Signature (sign with a finger)</label>
+        <canvas class="sign" id="canvas"></canvas>
+        <div class="row" style="margin-top:8px">
+          <button id="clearSign" class="btn light small" type="button">Clear</button>
+          <button id="saveSign" class="btn small" type="button">Save signature</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="bar hidden" id="bar">
+  <button id="save" class="btn light" type="button">Save</button>
+  <button id="complete" class="btn green" type="button">Complete job</button>
+</div>
+<div id="toast"></div>
+<div id="busy">Please wait...</div>
+<div id="viewer"><img alt="Photo"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var job = null, me = null, dirty = false, canEdit = false, gps = null, signDrawn = false, toastTimer = null;
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag), k;
+    for (k in (attrs || {})) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'class') e.className = attrs[k];
+      else if (k.indexOf('on') === 0) e.addEventListener(k.substring(2), attrs[k]);
+      else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) e.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function toast(text, kind) {
+    var t = $('toast'); t.textContent = text; t.className = kind || ''; t.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.display = 'none'; }, kind === 'error' ? 6000 : 2500);
+  }
+  function busy(on) { $('busy').style.display = on ? 'flex' : 'none'; }
+  function show(view) {
+    ['viewLogin', 'viewList', 'viewJob'].forEach(function (v) { $(v).classList.toggle('hidden', v !== view); });
+    $('back').classList.toggle('hidden', view !== 'viewJob');
+    $('logout').classList.toggle('hidden', view === 'viewLogin');
+    $('bar').classList.toggle('hidden', !(view === 'viewJob' && canEdit));
+    if ($('toast').className === 'error') $('toast').style.display = 'none';
+    window.scrollTo(0, 0);
+  }
+  // All calls to the server. A lost login brings the login screen back.
+  function api(path, body) {
+    var options = { credentials: 'same-origin', headers: { 'X-Requested-With': 'l8m' } };
+    if (body !== undefined) { options.method = 'POST'; options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
+    return fetch(path, options).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'The server did not answer properly.' }; }).then(function (data) {
+        if (r.status === 401 && path !== '/api/login') { me = null; show('viewLogin'); throw new Error('Please log in again.'); }
+        if (!data.ok) throw new Error(data.error || 'Something went wrong.');
+        return data;
+      });
+    }, function () { throw new Error('No connection to the office. Check the internet connection and try again.'); });
+  }
+  function fail(e) { busy(false); toast(e.message || String(e), 'error'); }
+  function badge(node, status) {
+    node.textContent = status;
+    node.className = 'badge' + (status === 'In progress' ? ' progress' : (status === 'Completed' || status === 'Reviewed') ? ' done' : '');
+  }
+
+  // ---------- login ----------
+  $('loginForm').addEventListener('submit', function (ev) {
+    ev.preventDefault(); busy(true);
+    api('/api/login', { user: $('user').value, password: $('password').value }).then(function (d) {
+      busy(false); $('password').value = ''; me = d; loadList();
+    }).catch(fail);
+  });
+  $('logout').addEventListener('click', function () {
+    if (dirty && !confirm('There are changes that are not saved. Log out anyway?')) return;
+    api('/api/logout', {}).catch(function () { }).then(function () { me = null; job = null; dirty = false; show('viewLogin'); });
+  });
+
+  // ---------- list ----------
+  function loadList() {
+    busy(true);
+    api('/api/jobs').then(function (d) {
+      busy(false); job = null; dirty = false; canEdit = false;
+      $('title').textContent = 'Job Sheets';
+      var box = $('jobs'); box.textContent = '';
+      var done = d.jobs.filter(function (j) { return j.status === 'Completed'; }).length, open = d.jobs.length - done;
+      $('listInfo').textContent = (me ? me.user + ' - ' : '') + (open === 0 ? 'no open job sheets' : open + ' open job sheet(s)') + (done ? ', ' + done + ' completed.' : '.');
+      d.jobs.forEach(function (j) {
+        var b = el('span', {}); badge(b, j.status);
+        box.appendChild(el('button', { 'class': 'card job', type: 'button', onclick: function () { loadJob(j.n); } }, [
+          el('div', { 'class': 'top' }, [el('span', { 'class': 'num', text: 'Job ' + j.n }), b]),
+          el('div', { text: j.customer }),
+          el('div', { 'class': 'muted', text: [j.site, j.address].filter(Boolean).join(' - ') }),
+          el('div', { 'class': 'muted', text: j.type + (j.scheduled ? '  -  scheduled ' + j.scheduled : '') + (me && !me.technician && j.technician ? '  -  ' + j.technician : '') })
+        ]));
+      });
+      show('viewList');
+    }).catch(fail);
+  }
+  $('reload').addEventListener('click', loadList);
+  $('back').addEventListener('click', function () {
+    if (dirty && !confirm('There are changes that are not saved. Leave this job sheet anyway?')) return;
+    loadList();
+  });
+
+  // ---------- job ----------
+  function loadJob(n) {
+    busy(true);
+    api('/api/job?n=' + encodeURIComponent(n)).then(function (d) { busy(false); showJob(d.job); show('viewJob'); }).catch(fail);
+  }
+  function fact(box, name, node) { if (!node) return; box.appendChild(el('div', { text: name })); box.appendChild(node); }
+  function showJob(j) {
+    job = j; dirty = false; canEdit = !!j.canEdit; gps = (j.lat !== null && j.lng !== null) ? { lat: j.lat, lng: j.lng } : null;
+    $('title').textContent = 'Job ' + j.n;
+    $('jobNo').textContent = 'Job sheet ' + j.n;
+    badge($('jobStatus'), j.status);
+    var f = $('jobFacts'); f.textContent = '';
+    fact(f, 'Customer', el('div', { text: j.customer }));
+    if (j.project) fact(f, 'Project', el('div', { text: j.project }));
+    if (j.site) fact(f, 'Site', el('div', { text: j.site }));
+    if (j.address) fact(f, 'Address', el('div', {}, [el('span', { 'class': 'pre', text: j.address + '  ' }),
+      el('a', { href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(j.address), target: '_blank', rel: 'noopener', text: 'Map' })]));
+    if (j.contact || j.phone) fact(f, 'Contact', el('div', {}, [el('span', { text: (j.contact || '') + '  ' }),
+      j.phone ? el('a', { href: 'tel:' + j.phone.replace(/[^0-9+]/g, ''), text: j.phone }) : null]));
+    fact(f, 'Type', el('div', { text: j.type + (j.scheduled ? '  -  scheduled ' + j.scheduled : '') }));
+    if (j.description) fact(f, 'Work to do', el('div', { 'class': 'pre', text: j.description }));
+    if (j.started) fact(f, 'Started', el('div', { text: j.started }));
+    if (j.completed) fact(f, 'Completed', el('div', { text: j.completed }));
+
+    $('startBox').classList.toggle('hidden', !canEdit || j.status === 'In progress' || j.status === 'Completed');
+    $('complete').classList.toggle('hidden', j.status === 'Completed');
+    $('readOnly').classList.toggle('hidden', canEdit);
+    $('workDone').value = j.workDone; $('notes').value = j.notes; $('location').value = j.location;
+    ['workDone', 'notes', 'location', 'signedBy'].forEach(function (id) { $(id).disabled = !canEdit; });
+    ['addLabour', 'addMaterial', 'addPhoto', 'gps'].forEach(function (id) { $(id).classList.toggle('hidden', !canEdit); });
+    $('labour').textContent = ''; j.labour.forEach(addLabourLine);
+    $('materials').textContent = ''; j.materials.forEach(addMaterialLine);
+    showHours(); showPhotos(); showGps(); showSignature();
+    $('bar').classList.toggle('hidden', !canEdit);
+  }
+  function changed() { dirty = true; }
+  ['workDone', 'notes', 'location'].forEach(function (id) { $(id).addEventListener('input', changed); });
+
+  function input(attrs) { attrs.oninput = function () { changed(); showHours(); }; if (!canEdit) attrs.disabled = 'disabled'; return el('input', attrs); }
+  function removeButton(line) {
+    return canEdit ? el('button', { 'class': 'btn red small remove', type: 'button', text: 'Remove', onclick: function () { line.remove(); changed(); showHours(); } }) : null;
+  }
+  function addLabourLine(l) {
+    var people = (job.people || []).slice();
+    if (l.person && people.indexOf(l.person) < 0) people.unshift(l.person);
+    var select = el('select', { 'data-f': 'person', onchange: changed, disabled: canEdit ? null : 'disabled' },
+      [el('option', { value: '', text: '(choose)' })].concat(people.map(function (p) { return el('option', { value: p, text: p }); })));
+    select.value = l.person || '';
+    var line = el('div', { 'class': 'line' });
+    line.appendChild(el('div', { 'class': 'row' }, [input({ type: 'date', 'data-f': 'date', value: l.date || '' }), input({ type: 'number', 'data-f': 'hours', step: '0.25', min: '0', max: '24', inputmode: 'decimal', placeholder: 'Hours', value: l.hours || '' })]));
+    line.appendChild(el('div', { style: 'margin-top:8px' }, [select]));
+    line.appendChild(el('div', { style: 'margin-top:8px' }, [input({ type: 'text', 'data-f': 'notes', maxlength: '300', placeholder: 'Notes', value: l.notes || '' })]));
+    line.appendChild(removeButton(line) || document.createTextNode(''));
+    $('labour').appendChild(line);
+  }
+  function addMaterialLine(m) {
+    var line = el('div', { 'class': 'line' });
+    line.appendChild(input({ type: 'text', 'data-f': 'description', maxlength: '300', placeholder: 'Description', value: m.description || '' }));
+    line.appendChild(el('div', { 'class': 'row', style: 'margin-top:8px' }, [input({ type: 'number', 'data-f': 'quantity', step: 'any', min: '0', inputmode: 'decimal', placeholder: 'Quantity', value: m.quantity || '' }),
+      input({ type: 'text', 'data-f': 'unit', maxlength: '20', placeholder: 'Unit (m, kg, each)', value: m.unit || '' })]));
+    line.appendChild(el('div', { style: 'margin-top:8px' }, [input({ type: 'text', 'data-f': 'notes', maxlength: '300', placeholder: 'Notes', value: m.notes || '' })]));
+    line.appendChild(removeButton(line) || document.createTextNode(''));
+    $('materials').appendChild(line);
+  }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  $('addLabour').addEventListener('click', function () {
+    var mine = (job.people || []).indexOf(me.user) >= 0 ? me.user : '';
+    addLabourLine({ date: today(), person: mine, hours: '', notes: '' }); changed();
+  });
+  $('addMaterial').addEventListener('click', function () { addMaterialLine({}); changed(); });
+  function collect(boxId) {
+    return Array.prototype.map.call($(boxId).children, function (line) {
+      var o = {}; Array.prototype.forEach.call(line.querySelectorAll('[data-f]'), function (f) { o[f.getAttribute('data-f')] = f.value; }); return o;
+    });
+  }
+  function showHours() {
+    var total = collect('labour').reduce(function (s, l) { return s + (parseFloat(l.hours) || 0); }, 0);
+    $('hoursTotal').textContent = total ? '- ' + (Math.round(total * 100) / 100) + ' hours' : '';
+  }
+
+  function save(action) {
+    if (!job) return;
+    if (action === 'complete') {
+      if (!$('workDone').value.trim()) { toast('Please describe the work done before the job sheet is completed.', 'error'); $('workDone').focus(); return; }
+      if (!job.hasSignature && !confirm('The customer has not signed yet. Complete the job sheet without a signature?')) return;
+      if (!confirm('Complete job sheet ' + job.n + '?')) return;
+    }
+    var body = { n: job.n, action: action || '', workDone: $('workDone').value, notes: $('notes').value, location: $('location').value,
+      lat: gps ? gps.lat : '', lng: gps ? gps.lng : '', labour: collect('labour'), materials: collect('materials') };
+    busy(true);
+    api('/api/job/save', body).then(function (d) {
+      busy(false);
+      if (action === 'complete') { dirty = false; toast('Job sheet ' + d.job.n + ' is completed.', 'good'); loadList(); return; }
+      showJob(d.job); toast(action === 'start' ? 'Job started.' : 'Saved.', 'good');
+    }).catch(fail);
+  }
+  $('save').addEventListener('click', function () { save(''); });
+  $('start').addEventListener('click', function () { save('start'); });
+  $('complete').addEventListener('click', function () { save('complete'); });
+
+  // ---------- photos ----------
+  function showPhotos() {
+    var box = $('photos'); box.textContent = '';
+    job.photos.forEach(function (p) {
+      var caption = el('input', { type: 'text', maxlength: '200', placeholder: 'Caption', value: p.caption || '', disabled: canEdit ? null : 'disabled',
+        onchange: function () { api('/api/photo/caption', { n: job.n, id: p.id, caption: caption.value }).then(function () { p.caption = caption.value; }).catch(fail); } });
+      box.appendChild(el('div', { 'class': 'photo' }, [
+        el('img', { src: '/photo?n=' + job.n + '&id=' + p.id + '&thumb=1', alt: 'Photo', loading: 'lazy', onclick: function () { view('/photo?n=' + job.n + '&id=' + p.id); } }),
+        caption,
+        canEdit ? el('button', { 'class': 'btn red small', type: 'button', text: 'Remove', onclick: function () {
+          if (!confirm('Remove this photo?')) return;
+          busy(true); api('/api/photo/delete', { n: job.n, id: p.id }).then(function () { busy(false); job.photos = job.photos.filter(function (x) { return x.id !== p.id; }); showPhotos(); }).catch(fail);
+        } }) : null
+      ]));
+    });
+    $('photoCount').textContent = '- ' + job.photos.length + ' of ' + job.maxPhotos;
+    $('addPhoto').disabled = job.photos.length >= job.maxPhotos;
+  }
+  function view(src) { var v = $('viewer'); v.querySelector('img').src = src; v.style.display = 'flex'; }
+  $('viewer').addEventListener('click', function () { $('viewer').style.display = 'none'; $('viewer').querySelector('img').removeAttribute('src'); });
+  $('addPhoto').addEventListener('click', function () { $('photoFile').value = ''; $('photoFile').click(); });
+  // The photo is made smaller on the phone before it is sent, so it also works on a slow connection.
+  $('photoFile').addEventListener('change', function () {
+    var file = this.files && this.files[0]; if (!file || !job) return;
+    if (job.photos.length >= job.maxPhotos) { toast('A job sheet holds at most ' + job.maxPhotos + ' photos.', 'error'); return; }
+    busy(true);
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      api('/api/photo/add', { n: job.n, caption: '', data: c.toDataURL('image/jpeg', 0.85) }).then(function (d) {
+        busy(false); job.photos.push({ id: d.id, caption: '' }); showPhotos(); toast('Photo added.', 'good');
+      }).catch(fail);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); fail(new Error('This file is not a picture that can be used.')); };
+    img.src = url;
+  });
+
+  // ---------- location ----------
+  function showGps() {
+    $('gpsText').textContent = gps ? 'GPS: ' + gps.lat.toFixed(6) + ', ' + gps.lng.toFixed(6) : '';
+    if (!(navigator.geolocation && window.isSecureContext)) { $('gps').classList.add('hidden'); if (!gps && canEdit) $('gpsText').textContent = 'Type the location above.'; }
+  }
+  $('gps').addEventListener('click', function () {
+    $('gpsText').textContent = 'Finding position...';
+    navigator.geolocation.getCurrentPosition(function (p) { gps = { lat: p.coords.latitude, lng: p.coords.longitude }; changed(); showGps(); },
+      function () { showGps(); toast('The position could not be read. Allow location for this page, or type the location.', 'error'); }, { enableHighAccuracy: true, timeout: 15000 });
+  });
+
+  // ---------- signature ----------
+  var canvas = $('canvas'), ctx = canvas.getContext('2d'), drawing = false;
+  function sizeCanvas() {
+    var r = canvas.getBoundingClientRect(); if (!r.width) return;
+    canvas.width = Math.round(r.width * 2); canvas.height = Math.round(r.height * 2);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; signDrawn = false;
+  }
+  function point(ev) { var r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left) * canvas.width / r.width, y: (ev.clientY - r.top) * canvas.height / r.height }; }
+  canvas.addEventListener('pointerdown', function (ev) { if (!canEdit) return; drawing = true; canvas.setPointerCapture(ev.pointerId); var p = point(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.1, p.y + 0.1); ctx.stroke(); signDrawn = true; ev.preventDefault(); });
+  canvas.addEventListener('pointermove', function (ev) { if (!drawing) return; var p = point(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); ev.preventDefault(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { canvas.addEventListener(n, function () { drawing = false; }); });
+  $('clearSign').addEventListener('click', sizeCanvas);
+  function showSignature() {
+    var has = !!job.hasSignature;
+    $('signed').classList.toggle('hidden', !has);
+    $('signPad').classList.toggle('hidden', has || !canEdit);
+    $('signAgain').classList.toggle('hidden', !canEdit);
+    if (has) { $('signatureImage').src = '/signature?n=' + job.n + '&t=' + Date.now(); $('signedInfo').textContent = 'Signed by ' + job.signedBy + (job.signedOn ? ' on ' + job.signedOn : ''); }
+    else { $('signedBy').value = job.signedBy || ''; setTimeout(sizeCanvas, 0); }
+  }
+  $('signAgain').addEventListener('click', function () {
+    if (!confirm('Remove the signature and sign again?')) return;
+    busy(true); api('/api/signature/clear', { n: job.n }).then(function () { busy(false); job.hasSignature = false; job.signedBy = ''; job.signedOn = ''; showSignature(); }).catch(fail);
+  });
+  $('saveSign').addEventListener('click', function () {
+    if (!$('signedBy').value.trim()) { toast('Please type the name of the person who signs.', 'error'); $('signedBy').focus(); return; }
+    if (!signDrawn) { toast('Please sign in the box first.', 'error'); return; }
+    busy(true);
+    api('/api/signature/save', { n: job.n, name: $('signedBy').value.trim(), data: canvas.toDataURL('image/png') }).then(function () {
+      return api('/api/job?n=' + job.n);
+    }).then(function (d) {
+      busy(false); job.hasSignature = d.job.hasSignature; job.signedBy = d.job.signedBy; job.signedOn = d.job.signedOn; showSignature(); toast('Signature saved.', 'good');
+    }).catch(fail);
+  });
+
+  window.addEventListener('beforeunload', function (ev) { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+
+  // ---------- start ----------
+  api('/api/me').then(function (d) { me = d; loadList(); }).catch(function () { $('toast').style.display = 'none'; show('viewLogin'); });
+})();
+</script>
+</body>
+</html>

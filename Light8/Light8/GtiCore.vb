@@ -181,7 +181,7 @@ Module GtiCore
         Return value IsNot Nothing AndAlso Not IsDBNull(value) AndAlso CInt(value) > 0
     End Function
 
-    Private Sub GtiAddColumn(ByVal tableName As String, ByVal columnName As String, ByVal definition As String)
+    Public Sub GtiAddColumn(ByVal tableName As String, ByVal columnName As String, ByVal definition As String)
         If Not GtiTableExists(tableName) Then Exit Sub
         If GtiColumnExists(tableName, columnName) Then Exit Sub
         GtiExecute("ALTER TABLE [" & tableName & "] ADD [" & columnName & "] " & definition)
@@ -200,6 +200,7 @@ Module GtiCore
             GtiAddColumn("ProjectsMain", "SitePhone", "NVARCHAR(70) NOT NULL DEFAULT ''")
             GtiAddColumn("ProjectsMain", "ProjectStatus", "NVARCHAR(30) NOT NULL DEFAULT 'Active'")
             GtiEnsureConstructionSchema()
+            GtiEnsureJobSchema()
         Catch ex As Exception
             MessageBox.Show("The database could not be prepared for this version of the program." & vbCrLf & vbCrLf & ex.Message,
                 "Database Update", MessageBoxButtons.OK, MessageBoxIcon.Warning)

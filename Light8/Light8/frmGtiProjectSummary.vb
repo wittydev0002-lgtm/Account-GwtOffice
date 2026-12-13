@@ -17,6 +17,9 @@ Public Class frmGtiProjectSummary
     Private WithEvents btnVariations As New Button()
     Private WithEvents btnPrint As New Button()
     Private WithEvents btnExport As New Button()
+    Private WithEvents btnMaterials As New Button()
+    Private WithEvents btnEquipment As New Button()
+    Private WithEvents btnHistory As New Button()
     Private lblCount As New Label()
     Private pnlTop As New Panel()
     Private data As DataTable
@@ -57,8 +60,11 @@ Public Class frmGtiProjectSummary
         btnVariations.SetBounds(224, 40, 100, 28) : btnVariations.Text = "Variations"
         btnPrint.SetBounds(330, 40, 90, 28) : btnPrint.Text = "Print"
         btnExport.SetBounds(426, 40, 120, 28) : btnExport.Text = "Export to Excel"
-        pnlTop.Controls.AddRange(New Control() {btnRefresh, btnClaims, btnVariations, btnPrint, btnExport})
-        lblCount.SetBounds(560, 46, 600, 20)
+        btnMaterials.SetBounds(552, 40, 90, 28) : btnMaterials.Text = "Materials"
+        btnEquipment.SetBounds(648, 40, 120, 28) : btnEquipment.Text = "Serial / warranty"
+        btnHistory.SetBounds(774, 40, 80, 28) : btnHistory.Text = "History"
+        pnlTop.Controls.AddRange(New Control() {btnRefresh, btnClaims, btnVariations, btnPrint, btnExport, btnMaterials, btnEquipment, btnHistory})
+        lblCount.SetBounds(868, 46, 600, 20)
         lblCount.ForeColor = Color.DimGray
         pnlTop.Controls.Add(lblCount)
 
@@ -275,6 +281,40 @@ Public Class frmGtiProjectSummary
             saved = frm.Saved
         End Using
         If saved Then LoadData()
+    End Sub
+
+    ' The project of the selected line, with a message when no project line is selected.
+    Private Function ProjectForAction() As Integer
+        Dim projectNumber As Integer = SelectedProjectNumber()
+        If projectNumber <= 0 Then MessageBox.Show("Please select a project first.", Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Information)
+        Return projectNumber
+    End Function
+
+    Private Sub btnMaterials_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnMaterials.Click
+        Dim projectNumber As Integer = ProjectForAction()
+        If projectNumber <= 0 Then Exit Sub
+        Using frm As New frmGtiProjectMaterials(projectNumber)
+            frm.ShowDialog(Me)
+        End Using
+    End Sub
+
+    Private Sub btnEquipment_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEquipment.Click
+        Dim projectNumber As Integer = ProjectForAction()
+        If projectNumber <= 0 Then Exit Sub
+        Using frm As New frmGtiEquipment(projectNumber)
+            frm.MinimizeBox = False
+            frm.ShowInTaskbar = False
+            frm.ShowIcon = False
+            frm.ShowDialog(Me)
+        End Using
+    End Sub
+
+    Private Sub btnHistory_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnHistory.Click
+        Dim projectNumber As Integer = ProjectForAction()
+        If projectNumber <= 0 Then Exit Sub
+        Using frm As New frmGtiProjectHistory(projectNumber)
+            frm.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Sub btnPrint_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnPrint.Click

@@ -29,6 +29,7 @@ Public Class frmOrdersPlacement
         Else
             LoadSelectedOrder()
         End If
+        GtiInitProjectLink()
     End Sub
 
     Private Sub LoadPersonnel()
@@ -150,6 +151,8 @@ RaiseErr:
             cboPersonnel.Focus()
             Exit Sub
         End If
+        'Over-ordering and duplicate buying against the project's material list
+        If Not GtiCheckProjectMaterials() Then Exit Sub
         If CDbl(txtTotal.Text) = 0 Then
             If MessageBox.Show("The orders total is zero. Are you sure you want to proceed?", "Zero Amount Order", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = MsgBoxResult.Yes Then
                 SaveOrder()
@@ -207,6 +210,8 @@ RaiseErr:
                 End If
             Next
         End With
+
+        GtiSaveProjectPurchases()
 
         boolAbort = False
         GenerateTransactionDocument(CLng(txtOrderNumber.Text))

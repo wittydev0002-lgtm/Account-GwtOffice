@@ -435,7 +435,36 @@ Public Class frmLight8
         btnGtiProjectSummary.SymbolSet = btnProjectClaims.SymbolSet
         btnGtiProjectSummary.Text = "Project Summary<br/><font color=""Gray"">Contract values, variations, claims, payments and balances of all projects</font>"
         ItemPanel6.Items.Insert(ItemPanel6.Items.IndexOf(btnProjectClaims) + 1, btnGtiProjectSummary)
+        btnJobs.Text = "Job Sheets<br/><font color=""Gray"">Job sheets with labour, materials, photos and customer sign-off</font>"
+        btnGtiTools = GtiProjectButton("btnGtiTools", "Tool Register<br/><font color=""Gray"">Tools, who has them, and their allocation to jobs, projects and employees</font>")
+        btnGtiEquipment = GtiProjectButton("btnGtiEquipment", "Serial Numbers and Warranties<br/><font color=""Gray"">Main equipment with serial number, invoice, client, project and warranty period</font>")
         ItemPanel6.RecalcLayout()
+    End Sub
+
+    Private WithEvents btnGtiTools As DevComponents.DotNetBar.ButtonItem
+    Private WithEvents btnGtiEquipment As DevComponents.DotNetBar.ButtonItem
+
+    'A button for the Projects page that looks like the buttons that were already there
+    Private Function GtiProjectButton(ByVal name As String, ByVal text As String) As DevComponents.DotNetBar.ButtonItem
+        Dim btn As New DevComponents.DotNetBar.ButtonItem(name)
+        btn.BeginGroup = True
+        btn.ButtonStyle = btnProjectClaims.ButtonStyle
+        btn.ImagePaddingHorizontal = btnProjectClaims.ImagePaddingHorizontal
+        btn.ImagePaddingVertical = btnProjectClaims.ImagePaddingVertical
+        btn.Shape = New DevComponents.DotNetBar.RoundRectangleShapeDescriptor()
+        btn.Symbol = btnJobs.Symbol
+        btn.SymbolSet = btnJobs.SymbolSet
+        btn.Text = text
+        ItemPanel6.Items.Add(btn)
+        Return btn
+    End Function
+
+    Private Sub btnGtiTools_Click(sender As Object, e As System.EventArgs) Handles btnGtiTools.Click
+        AddTabbedForm(New frmGtiTools, tabProjects, DevComponents.DotNetBar.eTabItemColor.OfficeMobile2014Teal)
+    End Sub
+
+    Private Sub btnGtiEquipment_Click(sender As Object, e As System.EventArgs) Handles btnGtiEquipment.Click
+        AddTabbedForm(New frmGtiEquipment, tabProjects, DevComponents.DotNetBar.eTabItemColor.OfficeMobile2014Lilac)
     End Sub
 
     Private Sub btnGtiProjectSummary_Click(sender As Object, e As System.EventArgs) Handles btnGtiProjectSummary.Click
@@ -479,9 +508,11 @@ Public Class frmLight8
                 btnProjectsListings.Visible = False
                 btnProjectClaims.Visible = False
                 btnGtiProjectSummary.Visible = False
+                btnGtiTools.Visible = False
+                btnGtiEquipment.Visible = False
                 ItemPanel6.RecalcLayout()
                 SideNav1.SelectedItem = SideNavItem7
-                Dim frmJobs As New frmJobsAndServices
+                Dim frmJobs As New frmGtiJobSheets
                 AddTabbedForm(frmJobs, tabProjects, DevComponents.DotNetBar.eTabItemColor.OfficeMobile2014Orange)
 
         End Select
@@ -5531,7 +5562,7 @@ RaiseErr:
     End Sub
 
     Private Sub btnJobs_Click(sender As System.Object, e As System.EventArgs) Handles btnJobs.Click
-        Dim frm As New frmJobsAndServices
+        Dim frm As New frmGtiJobSheets
         Dim CurrentTabColor As DevComponents.DotNetBar.eTabItemColor = DevComponents.DotNetBar.eTabItemColor.OfficeMobile2014Orange
         AddTabbedForm(frm, tabProjects, CurrentTabColor)
     End Sub

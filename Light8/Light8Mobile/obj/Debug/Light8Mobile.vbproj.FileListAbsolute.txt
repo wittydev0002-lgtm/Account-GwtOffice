@@ -1,0 +1,6 @@
+C:\Projects\Account-GwtOffice\Account-GwtOffice\Light8\Light8\bin\Debug\Light8Mobile.exe
+C:\Projects\Account-GwtOffice\Account-GwtOffice\Light8\Light8\bin\Debug\Light8Mobile.pdb
+C:\Projects\Account-GwtOffice\Account-GwtOffice\Light8\Light8Mobile\obj\Debug\Light8Mobile.vbproj.AssemblyReference.cache
+C:\Projects\Account-GwtOffice\Account-GwtOffice\Light8\Light8Mobile\obj\Debug\Light8Mobile.vbproj.CoreCompileInputs.cache
+C:\Projects\Account-GwtOffice\Account-GwtOffice\Light8\Light8Mobile\obj\Debug\Light8Mobile.exe
+C:\Projects\Account-GwtOffice\Account-GwtOffice\Light8\Light8Mobile\obj\Debug\Light8Mobile.pdb

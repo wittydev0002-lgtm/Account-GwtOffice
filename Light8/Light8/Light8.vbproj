@@ -2138,6 +2138,30 @@
     <Compile Include="MD5_Crypt.vb" />
     <Compile Include="modCommons.vb" />
     <Compile Include="GtiCore.vb" />
+    <Compile Include="GtiJobs.vb" />
+    <Compile Include="GtiJobSheetPrinter.vb" />
+    <Compile Include="GtiUi.vb" />
+    <Compile Include="frmGtiTools.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiEquipment.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiProjectMaterials.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiProjectHistory.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmOrdersPlacement.Gti.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiJobSheets.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiJobSheet.vb">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="frmGtiClientProjects.vb">
       <SubType>Form</SubType>
     </Compile>
