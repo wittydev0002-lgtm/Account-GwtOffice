@@ -130,6 +130,7 @@ RaiseErr:
                 If MessageBox.Show("Are you sure you want to delete this document?", "Confirm Proforma Invoice Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = MsgBoxResult.Yes Then
 
                     Cursor = Cursors.WaitCursor
+                    Dim gtiBefore As Double? = GtiDocumentTotal(GtiDocInvoice, intSelectedTransaction)
 
                     Dim intKey As Integer = 0
                     Dim objCommand As New Data.OleDb.OleDbCommand("SELECT SpecialKey FROM CustomerSalesMain WHERE InvoiceNumber = " & intSelectedTransaction, cnn)
@@ -172,6 +173,7 @@ RaiseErr:
 
                     'LoadInvoice(CDate(Format(StartDate, "dd-MMM-yyyy")), CDate(Format(EndDate, "dd-MMM-yyyy")))
                     RunSelection()
+                    GtiLogDocumentDeleted(GtiDocInvoice, intSelectedTransaction, gtiBefore)
 
                     MessageBox.Show("Invoice deleted successfully", "Proforma Invoice Delete Success", MessageBoxButtons.OK, MessageBoxIcon.Information)
                     Cursor = Cursors.Default
@@ -210,7 +212,9 @@ RaiseErr:
                     'Print generic invoice
                     intSelectedTransaction = CInt(grd.CurrentRow.Cells(2).Value.ToString)
                     Dim gwt_comm As New CommonLibrary.Commons.CommonFunctions
-                    If UCase(strPrintDocumentsTo) = UCase("pdf") Then
+                    If GtiPrintDocument(intSelectedTransaction, "INVOICE", Me) Then
+                        'GTI Milestone 4: shown in the new layout (print, PDF, e-mail, currency)
+                    ElseIf UCase(strPrintDocumentsTo) = UCase("pdf") Then
                         PrintCustomerPdfDocument(intSelectedTransaction, DocumentType)
                     Else
                         gwt_comm.PrintCustomerDocument(intSelectedTransaction, "INVOICE")

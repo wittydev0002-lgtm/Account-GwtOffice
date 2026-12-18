@@ -202,6 +202,9 @@ Light8
 <member name="M:Light8.GtiJobSheetPrinter.CountPages(System.Int32)">
  <summary>Number of pages the sheet needs on the default printer. Used by the tests.</summary>
 </member>
+<member name="M:Light8.GtiJobSheetPrinter.SavePdf(System.Int32,System.String)">
+ <summary>Saves a job sheet as a PDF file (used by the monthly filing).</summary>
+</member>
 <member name="T:Light8.GtiUi">
  <summary>Small building blocks shared by the job operations screens.</summary>
 </member>
@@ -239,6 +242,348 @@ Light8
 </member>
 <member name="M:Light8.GtiInputDialog.AddNote(System.String,System.Int32)">
  <summary>A line of explanation over the full width.</summary>
+</member>
+<member name="T:Light8.GtiSettings">
+ <summary>
+ Milestone 4: the settings that belong to the company database (branding, bank and QR details, folders),
+ document currencies and the tables that go with them. The settings are kept in the database, so every
+ computer that uses the company shows the same logo and bank details.
+ </summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiEnsureDocumentSchema">
+ <summary>Adds the Milestone 4 tables. Only adds; nothing that exists is changed.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiSettingBytes(System.String)">
+ <summary>A stored picture or file, or Nothing.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiCompanyRow">
+ <summary>The company row, read fresh so a change in Organization Settings shows at once.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiLogoImage">
+ <summary>
+ The company logo for documents: the one saved under Documents and Branding, or else the picture file
+ named in Organization Settings. The caller owns the picture and disposes it.
+ </summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiWatermarkImage">
+ <summary>The picture behind the text of a page: an own watermark picture, or else the logo. Nothing when switched off.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiWatermarkStrength">
+ <summary>Strength of the watermark in percent (5 = hardly visible, 30 = strong).</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiFooterLogos">
+ <summary>The dealer or brand logos printed at the bottom of every page. The caller disposes them.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiDrawFaded(System.Drawing.Graphics,System.Drawing.Image,System.Drawing.RectangleF,System.Int32)">
+ <summary>Draws a picture faded, centred in an area. Used for the watermark.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiPictureForStorage(System.String,System.Int32)">
+ <summary>
+ A stored copy of a picture file for documents: at most 1600 pixels wide, PNG so a logo keeps its sharp edges
+ and its transparent background.
+ </summary>
+</member>
+<member name="T:Light8.GtiSettings.GtiBankDetails">
+ <summary>Bank details printed on invoices and statements.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiBank">
+ <summary>
+ The bank details saved under Documents and Branding. Until they are saved there, the active company bank
+ account of the older bank setup is used.
+ </summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiQrText(System.String,System.Double,System.String)">
+ <summary>
+ The text inside the payment QR code. The template comes from Documents and Branding; it is either the bank
+ details as text, or a payment link of the bank with the reference and the amount filled in.
+ </summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiQrImage(System.String)">
+ <summary>The QR picture for a text, or Nothing when it cannot be made. The caller disposes it.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiBaseCurrency">
+ <summary>Currency of the books.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiDocumentCurrencies">
+ <summary>Currencies a document can be issued in: the currency of the books first.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiLastRate(System.String)">
+ <summary>The last rate that was used for a currency (units of the book currency for one unit of it).</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiGetDocumentCurrency(System.String,System.Int64,System.String@,System.Double@)">
+ <summary>Currency and rate of a document. A document without an entry is in the currency of the books.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiMoney(System.Double,System.String)">
+ <summary>An amount as it is printed: 1,234.56 with the symbol of the currency in front.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiDefaultFolder(System.String)">
+ <summary>A folder under the user's Documents for the files the program writes (PDF, filing, backups).</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiLocalSetting(System.String,System.String)">
+ <summary>Folder setting of this computer. Folders differ per computer, so they are kept in the Data folder, not in the database.</summary>
+</member>
+<member name="M:Light8.GtiSettings.GtiSafeFileName(System.String)">
+ <summary>Removes the characters a file name may not contain.</summary>
+</member>
+<member name="T:Light8.GtiPagePrinter">
+ <summary>
+ Lays a document out on A4 pages and sends it to the preview, a printer or a PDF file.
+ Every page carries the company letterhead, the faded watermark, the dealer logos at the bottom and
+ "page x of y". A long document simply continues on the next page, with the column headings repeated.
+ </summary>
+</member>
+<member name="T:Light8.GtiPagePrinter.Block">
+ <summary>One piece of a document: it knows its height and how to draw itself.</summary>
+</member>
+<member name="F:Light8.GtiPagePrinter.Block.TableHeader">
+ <summary>The column headings to repeat when this line is the first of a new page.</summary>
+</member>
+<member name="F:Light8.GtiPagePrinter.Title">
+ <summary>Large title at the top right of the first page, for example TAX INVOICE.</summary>
+</member>
+<member name="F:Light8.GtiPagePrinter.Number">
+ <summary>Line under the title, for example "No. 2025030".</summary>
+</member>
+<member name="F:Light8.GtiPagePrinter.DocumentName">
+ <summary>Name for the print queue, the file and the page footer, for example "Invoice 2025030".</summary>
+</member>
+<member name="F:Light8.GtiPagePrinter.Build">
+ <summary>Fills the document with its blocks. Called once per output, with the graphics of that output for measuring.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.Keep(System.Drawing.Image)">
+ <summary>Registers a picture that lives as long as the printer, so it is released with it.</summary>
+</member>
+<member name="P:Light8.GtiPagePrinter.PageCount">
+ <summary>Number of pages of the last output.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.CreateDocument">
+ <summary>A print document for the preview or a printer.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.CountPages">
+ <summary>Lays the document out without printing it and returns the number of pages.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.SavePdf(System.String)">
+ <summary>
+ Saves the document as a PDF file. The Windows PDF printer is used when the computer has it (sharp text that
+ can be searched and copied); otherwise the pages are stored as pictures.
+ </summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.RenderPage(System.Int32,System.Single)">
+ <summary>The first page as a picture. Used by the branding screen to show an example, and by the tests.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.AddHeading(System.String)">
+ <summary>A grey bar with a heading. It stays on the same page as what follows it.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.AddPartyAndDetails(System.Drawing.Graphics,System.String,System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String[]})">
+ <summary>
+ Two columns side by side: a block of free lines on the left (the first line bold), and captions with
+ values on the right.
+ </summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.BeginTable(System.Drawing.Graphics,System.String[],System.Single[],System.Boolean[])">
+ <summary>Starts a table: adds the row of column headings, which is repeated on every following page.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.AddText(System.Drawing.Graphics,System.String,System.String)">
+ <summary>A long text, split into paragraphs so it can continue on the next page.</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.AddTotals(System.Drawing.Graphics,System.Collections.Generic.List{System.String[]},System.String,System.Boolean)">
+ <summary>
+ The totals at the right, with an optional text at the left of them. The last total is the amount to pay and is
+ printed bold in a grey bar.
+ </summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.AddBoxes(System.String[],System.String[],System.Boolean)">
+ <summary>A row of equal boxes, each with a small caption and a value (the ageing of a statement).</summary>
+</member>
+<member name="M:Light8.GtiPagePrinter.AddPayment(System.Drawing.Graphics,System.Collections.Generic.List{System.String[]},System.Drawing.Image,System.String)">
+ <summary>The bank details with the payment QR code next to them.</summary>
+</member>
+<member name="T:Light8.GtiPdf">
+ <summary>
+ Saves anything the program can print as a PDF file. The Windows PDF printer is used when the computer has it
+ (sharp text that can be searched and copied); otherwise the pages are stored in the PDF as pictures.
+ </summary>
+</member>
+<member name="M:Light8.GtiPdf.GtiSavePdf(System.Func{System.Drawing.Printing.PrintDocument},System.String)">
+ <summary>
+ Saves a print document as a PDF file. 'createDocument' makes a fresh document each time it is called
+ (the caller's page and margin settings included).
+ </summary>
+</member>
+<member name="T:Light8.GtiPrintJob">
+ <summary>A document that can be previewed, printed, saved as PDF or e-mailed.</summary>
+</member>
+<member name="F:Light8.GtiPrintJob.Name">
+ <summary>For the window title and the file name, for example "Invoice 2025030".</summary>
+</member>
+<member name="F:Light8.GtiPrintJob.CreatePrinter">
+ <summary>Makes a fresh printer with the current data. The caller disposes it.</summary>
+</member>
+<member name="F:Light8.GtiPrintJob.CurrencyType">
+ <summary>Document type when the currency of this document can be chosen (INVOICE, QUOTATION, ...), otherwise empty.</summary>
+</member>
+<member name="F:Light8.GtiPrintJob.AttachType">
+ <summary>Record the attachments of this document belong to, or empty.</summary>
+</member>
+<member name="M:Light8.GtiPrintJob.SavePdf(System.String)">
+ <summary>Saves the document as a PDF file.</summary>
+</member>
+<member name="T:Light8.GtiDocuments">
+ <summary>
+ Milestone 4: the customer documents (tax invoice, quotation, pro forma invoice, credit note) and the customer
+ statement in the GTI Air layout, with letterhead, watermark, bank details, payment QR code and currency.
+ </summary>
+</member>
+<member name="M:Light8.GtiDocuments.GtiUseNewLayout">
+ <summary>True when documents are printed in the new layout (Documents and Branding).</summary>
+</member>
+<member name="M:Light8.GtiDocuments.GtiPrintDocument(System.Int64,System.String,System.Windows.Forms.Form)">
+ <summary>
+ Opens a customer document in the new preview window. Returns False when the document type is not one of
+ the new layouts (or the new layout is switched off), so the caller prints it the old way.
+ </summary>
+</member>
+<member name="M:Light8.GtiDocuments.GtiDocumentTotal(System.String,System.Int64)">
+ <summary>Total of a saved document, or Nothing when the document does not exist (yet).</summary>
+</member>
+<member name="M:Light8.GtiDocuments.GtiLogDocumentSaved(System.String,System.Int64,System.Nullable{System.Double},System.Boolean)">
+ <summary>Writes a line to the activity log when a document was created or changed ('before' is its total before the change).</summary>
+</member>
+<member name="F:Light8.GtiDocuments.DocumentLine.TextOnly">
+ <summary>A line without price and total: a heading or comment between the items.</summary>
+</member>
+<member name="M:Light8.GtiDocuments.GtiDocumentJob(System.Int64,System.String)">
+ <summary>The print job of a customer document, or Nothing when the type has no new layout or the document does not exist.</summary>
+</member>
+<member name="M:Light8.GtiDocuments.AddPaymentBlock(Light8.GtiPagePrinter,System.Drawing.Graphics,System.String,System.Double,System.String)">
+ <summary>The bank details and the payment QR code, as set under Documents and Branding.</summary>
+</member>
+<member name="T:Light8.GtiDocuments.GtiOpenItem">
+ <summary>One open item (invoice) of a customer on the statement date.</summary>
+</member>
+<member name="T:Light8.GtiDocuments.GtiStatementData">
+ <summary>The figures of a customer account for a statement.</summary>
+</member>
+<member name="F:Light8.GtiDocuments.GtiStatementData.Unallocated">
+ <summary>Payments and credits that are not matched to an invoice.</summary>
+</member>
+<member name="F:Light8.GtiDocuments.GtiStatementData.Ageing">
+ <summary>Current (0-30 days), 31-60, 61-90 and over 90 days.</summary>
+</member>
+<member name="M:Light8.GtiDocuments.GtiCustomerBalance(System.String,System.DateTime)">
+ <summary>Balance of a customer account on a date (all transactions up to and including that day).</summary>
+</member>
+<member name="M:Light8.GtiDocuments.GtiStatementJob(System.String,System.DateTime,System.DateTime,System.Boolean)">
+ <summary>The print job of a customer statement: all transactions of the period, or only the unpaid invoices.</summary>
+</member>
+<member name="T:Light8.GtiAttachments">
+ <summary>
+ Milestone 4: files (Excel sheets, PDF files, scans, pictures) attached to a record. The files are kept in
+ the company database, so they are available on every computer and are part of the backup.
+ </summary>
+</member>
+<member name="F:Light8.GtiAttachments.GtiMaxAttachmentBytes">
+ <summary>Largest file that can be attached.</summary>
+</member>
+<member name="M:Light8.GtiAttachments.GtiAddAttachment(System.String,System.String,System.String,System.String)">
+ <summary>Stores a file with a record. Returns an empty text, or the reason why it was not stored.</summary>
+</member>
+<member name="M:Light8.GtiAttachments.GtiExportAttachment(System.Int32,System.String,System.String)">
+ <summary>Writes an attachment to a folder and returns the full file name.</summary>
+</member>
+<member name="M:Light8.GtiAttachments.GtiShowAttachments(System.Windows.Forms.Form,System.String,System.String,System.String)">
+ <summary>Shows the files of a record: add, open, save a copy, remove.</summary>
+</member>
+<member name="T:Light8.frmGtiDocumentViewer">
+ <summary>
+ Preview of a document in the GTI Air layout. From here it is printed, saved as a PDF file or e-mailed,
+ its currency is chosen and files are attached to it.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiDocumentViewer.GtiEmailFile(System.Windows.Forms.Form,System.String,System.String,System.String,System.String)">
+ <summary>
+ Opens a new e-mail with the file attached in Outlook, ready to check and send. On a computer without Outlook
+ the e-mail program opens with the address and subject, and the folder of the file is shown so it can be attached.
+ </summary>
+</member>
+<member name="T:Light8.frmGtiStatements">
+ <summary>
+ Customer statements: for one customer or for many at once, with all transactions of a period or the unpaid
+ invoices only. Statements are previewed, printed, saved as PDF files or e-mailed.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiStatements.SaveStatements(System.Collections.Generic.List{System.String},System.String,System.DateTime,System.DateTime,System.Boolean,System.Windows.Forms.Form)">
+ <summary>
+ Saves one PDF statement per customer into a folder. Returns the number of files, or -1 when it failed
+ (a message was shown). Also used by the monthly filing.
+ </summary>
+</member>
+<member name="T:Light8.frmGtiBranding">
+ <summary>
+ Documents and Branding: the logo, the watermark, the dealer logos at the bottom of the page, the bank details,
+ the payment QR code, the document currencies and the standard notes. Saved in the company database.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiBranding.SetPicture(System.String,System.String)">
+ <summary>Puts a picture file into a slot (also used by the tests).</summary>
+</member>
+<member name="T:Light8.GtiBackup">
+ <summary>
+ Milestone 4: a backup of the company database that ends up as a file on this computer (or a drive of the
+ user's choice), also when the database is on a cloud or office server.
+ </summary>
+</member>
+<member name="T:Light8.GtiBackup.GtiBackupResult">
+ <summary>Result of a backup run.</summary>
+</member>
+<member name="F:Light8.GtiBackup.GtiBackupResult.LocalFile">
+ <summary>The backup file on this computer, or empty when it could only be made on the server.</summary>
+</member>
+<member name="F:Light8.GtiBackup.GtiBackupResult.ServerFile">
+ <summary>The backup file on the database server.</summary>
+</member>
+<member name="M:Light8.GtiBackup.GtiLastBackup">
+ <summary>Date and time of the last backup that was recorded for this company, or Nothing.</summary>
+</member>
+<member name="M:Light8.GtiBackup.GtiRunBackup(System.String)">
+ <summary>
+ Makes a full backup. The database server writes the backup file; the file is then brought to the folder on this
+ computer: copied when the server is this computer, downloaded through the database connection otherwise.
+ </summary>
+</member>
+<member name="M:Light8.GtiBackup.GtiTrimBackups(System.String,System.Int32)">
+ <summary>Deletes the oldest backup files of this database in the folder, so that at most 'keep' stay.</summary>
+</member>
+<member name="M:Light8.GtiBackup.GtiBackupOnClose(System.Windows.Forms.Form)">
+ <summary>
+ Called when the program is closed: makes the automatic daily backup, or reminds the user when the last
+ backup is too old. Only for the Office Manager and the Owner.
+ </summary>
+</member>
+<member name="T:Light8.frmGtiBackup">
+ <summary>The backup screen: back up now, the folder, how many files to keep, the reminder and the automatic backup.</summary>
+</member>
+<member name="T:Light8.frmGtiMonthlyFiling">
+ <summary>
+ Monthly filing: puts the documents and the lists of one month into one folder - the invoices, credit notes,
+ quotations and pro formas as PDF files, the customer statements, the completed job sheets, the files that were
+ attached during the month, and the month's lists as Excel files.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiMonthlyFiling.RunFiling(System.DateTime,System.String,System.Collections.Generic.List{System.String},System.Action{System.String},System.String@)">
+ <summary>
+ Files one month into a folder and returns the number of files written. 'parts' names what to file
+ (Invoices, CreditNotes, Quotations, Proformas, Statements, JobSheets, Attachments, Lists).
+ </summary>
+</member>
+<member name="M:Light8.frmGtiMonthlyFiling.GtiWriteCsv(System.Data.DataTable,System.String)">
+ <summary>Writes a table as a file that opens in Excel.</summary>
+</member>
+<member name="T:Light8.frmGtiActivityLog">
+ <summary>
+ The activity log: who changed what, and when. Shows the changes the program records (documents, job sheets,
+ claims, variations, tools, purchases, settings, backups) with filters, print and export.
+ </summary>
 </member>
 <member name="T:Light8.frmGtiTools">
  <summary>

@@ -135,7 +135,51 @@ Public Class frmGtiJobSheet
         btnSaveClose.SetBounds(602, 600, 110, 28) : btnSaveClose.Text = "Save and close"
         btnPrint.SetBounds(12, 600, 90, 28) : btnPrint.Text = "Print"
         btnClose.SetBounds(798, 600, 90, 28) : btnClose.Text = "Close"
-        Me.Controls.AddRange(New Control() {btnSave, btnSaveClose, btnPrint, btnClose})
+        btnPdf.SetBounds(108, 600, 100, 28) : btnPdf.Text = "Save as PDF" : btnPdf.Name = "btnPdf"
+        btnAttachments.SetBounds(214, 600, 110, 28) : btnAttachments.Text = "Attachments" : btnAttachments.Name = "btnAttachments"
+        Me.Controls.AddRange(New Control() {btnSave, btnSaveClose, btnPrint, btnPdf, btnAttachments, btnClose})
+    End Sub
+
+    Private WithEvents btnPdf As New Button()
+    Private WithEvents btnAttachments As New Button()
+
+    ' The job sheet must exist (and be saved) before it can be turned into a PDF or get files attached.
+    Private Function SavedForAction() As Boolean
+        If jobNumber <= 0 OrElse dirty Then
+            If MessageBox.Show("The job sheet is saved first. Save it now?", Me.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return False
+            If Not SaveJob() Then Return False
+        End If
+        Return jobNumber > 0
+    End Function
+
+    Private Sub btnPdf_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnPdf.Click
+        If Not SavedForAction() Then Exit Sub
+        Using dialog As New SaveFileDialog()
+            dialog.Filter = "PDF file (*.pdf)|*.pdf"
+            dialog.FileName = "Job sheet " & jobNumber & ".pdf"
+            Dim folder As String = GtiLocalSetting("PdfFolder", GtiDefaultFolder("PDF"))
+            Try
+                If Not IO.Directory.Exists(folder) Then IO.Directory.CreateDirectory(folder)
+                dialog.InitialDirectory = folder
+            Catch ex As Exception
+            End Try
+            If dialog.ShowDialog(Me) <> DialogResult.OK Then Exit Sub
+            Try
+                Cursor = Cursors.WaitCursor
+                GtiJobSheetPrinter.SavePdf(jobNumber, dialog.FileName)
+                Cursor = Cursors.Default
+                If MessageBox.Show("The PDF file was saved to:" & vbCrLf & dialog.FileName & vbCrLf & vbCrLf & "Open it now?", Me.Text,
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then Process.Start(dialog.FileName)
+            Catch ex As Exception
+                Cursor = Cursors.Default
+                MessageBox.Show("The PDF file could not be saved." & vbCrLf & vbCrLf & ex.Message, Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Error)
+            End Try
+        End Using
+    End Sub
+
+    Private Sub btnAttachments_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAttachments.Click
+        If Not SavedForAction() Then Exit Sub
+        GtiShowAttachments(Me, GtiAttachJobSheet, jobNumber.ToString(), "Job sheet " & jobNumber)
     End Sub
 
     Private Shared Function Caption(ByVal parent As Control, ByVal text As String, ByVal x As Integer, ByVal y As Integer) As Label

@@ -2141,6 +2141,30 @@
     <Compile Include="GtiJobs.vb" />
     <Compile Include="GtiJobSheetPrinter.vb" />
     <Compile Include="GtiUi.vb" />
+    <Compile Include="GtiSettings.vb" />
+    <Compile Include="GtiPagePrinter.vb" />
+    <Compile Include="GtiPdf.vb" />
+    <Compile Include="GtiDocuments.vb" />
+    <Compile Include="GtiAttachments.vb" />
+    <Compile Include="GtiListButtons.vb" />
+    <Compile Include="frmGtiDocumentViewer.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiStatements.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiBranding.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiBackup.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiMonthlyFiling.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmGtiActivityLog.vb">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="frmGtiTools.vb">
       <SubType>Form</SubType>
     </Compile>

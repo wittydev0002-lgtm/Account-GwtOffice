@@ -384,15 +384,57 @@ Public Class frmLight8
         btnGtiDatabaseConnection = GtiNewSettingsButton("btnGtiDatabaseConnection", "Database Connection",
             "Set the cloud or local database server this computer uses")
 
+        'Milestone 4
+        btnGtiBranding = GtiNewSettingsButton("btnGtiBranding", "Documents and Branding",
+            "Logo, watermark, dealer logos, bank details, payment QR code and currencies")
+        btnGtiStatements = GtiNewSettingsButton("btnGtiStatements", "Customer Statements",
+            "Print, save as PDF or e-mail statements for one or many customers")
+        btnGtiMonthlyFiling = GtiNewSettingsButton("btnGtiMonthlyFiling", "Monthly Filing",
+            "File the documents and lists of a month into one folder")
+        btnGtiActivityLog = GtiNewSettingsButton("btnGtiActivityLog", "Activity Log",
+            "Who changed what, and when")
+
         'System settings: Owner only
         btnGtiDocumentNumbers.Enabled = GtiIsOwner()
         btnGtiDatabaseConnection.Enabled = GtiIsOwner()
+        btnGtiBranding.Enabled = GtiIsOwner()
 
         Dim intPosition As Integer = recentDocsItemPane.Items.IndexOf(btnOrganisation)
         If intPosition < 0 Then intPosition = recentDocsItemPane.Items.Count - 1
-        recentDocsItemPane.Items.Insert(intPosition + 1, btnGtiDocumentNumbers)
-        recentDocsItemPane.Items.Insert(intPosition + 2, btnGtiDatabaseConnection)
+        recentDocsItemPane.Items.Insert(intPosition + 1, btnGtiBranding)
+        recentDocsItemPane.Items.Insert(intPosition + 2, btnGtiDocumentNumbers)
+        recentDocsItemPane.Items.Insert(intPosition + 3, btnGtiDatabaseConnection)
+        recentDocsItemPane.Items.Insert(intPosition + 4, btnGtiStatements)
+        recentDocsItemPane.Items.Insert(intPosition + 5, btnGtiMonthlyFiling)
+        recentDocsItemPane.Items.Insert(intPosition + 6, btnGtiActivityLog)
         recentDocsItemPane.RecalcLayout()
+    End Sub
+
+    Private WithEvents btnGtiBranding As DevComponents.DotNetBar.ButtonItem
+    Private WithEvents btnGtiStatements As DevComponents.DotNetBar.ButtonItem
+    Private WithEvents btnGtiMonthlyFiling As DevComponents.DotNetBar.ButtonItem
+    Private WithEvents btnGtiActivityLog As DevComponents.DotNetBar.ButtonItem
+
+    Private Sub btnGtiBranding_Click(sender As Object, e As System.EventArgs) Handles btnGtiBranding.Click
+        Using frm As New frmGtiBranding
+            frm.ShowDialog(Me)
+        End Using
+    End Sub
+
+    Private Sub btnGtiStatements_Click(sender As Object, e As System.EventArgs) Handles btnGtiStatements.Click
+        frmGtiStatements.ShowFor(Me)
+    End Sub
+
+    Private Sub btnGtiMonthlyFiling_Click(sender As Object, e As System.EventArgs) Handles btnGtiMonthlyFiling.Click
+        Using frm As New frmGtiMonthlyFiling
+            frm.ShowDialog(Me)
+        End Using
+    End Sub
+
+    Private Sub btnGtiActivityLog_Click(sender As Object, e As System.EventArgs) Handles btnGtiActivityLog.Click
+        Using frm As New frmGtiActivityLog
+            frm.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Function GtiNewSettingsButton(ByVal strName As String, ByVal strTitle As String, ByVal strDescription As String) As DevComponents.DotNetBar.ButtonItem
@@ -480,7 +522,7 @@ Public Class frmLight8
                 'Daily work, accounting and reports; no system setup
                 For Each btn As DevComponents.DotNetBar.ButtonItem In New DevComponents.DotNetBar.ButtonItem() {
                         btnAdministration, btnOrganisation, btnSynchronizeData, btnDataTransfer, btnRestore,
-                        btnCreateDatabase, btnFinancialYearEndClearDown, btnGtiDocumentNumbers, btnGtiDatabaseConnection}
+                        btnCreateDatabase, btnFinancialYearEndClearDown, btnGtiDocumentNumbers, btnGtiDatabaseConnection, btnGtiBranding}
                     btn.Enabled = False
                 Next
 
@@ -957,7 +999,10 @@ RaiseErr:
     End Sub
 
     Private Sub btnBackups_Click(sender As System.Object, e As System.EventArgs) Handles btnBackups.Click
-        gwt_comm.BackupDatabase()
+        'GTI Milestone 4: the backup is saved to a folder on this computer (the older server backup is a button on that screen)
+        Using frm As New frmGtiBackup
+            frm.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Sub btnSynchronizeData_Click(sender As System.Object, e As System.EventArgs) Handles btnSynchronizeData.Click
@@ -1263,7 +1308,13 @@ RaiseErr:
     'End Sub
 
     Private Sub btnExit_Click(sender As Object, e As EventArgs) Handles btnExit.Click
+        GtiBackupOnClose(Me)
         End
+    End Sub
+
+    'GTI Milestone 4: automatic daily backup or backup reminder when the main window is closed
+    Private Sub frmLight8_GtiClosing(sender As Object, e As FormClosingEventArgs) Handles MyBase.FormClosing
+        If e.CloseReason = CloseReason.UserClosing Then GtiBackupOnClose(Me)
     End Sub
 
     '---------------------- REPORTING MODULES ------------------------------------
@@ -1418,7 +1469,9 @@ RaiseErr:
             Case Is = UCase("--")
 
             Case Is = UCase("Customer Statements")
-                PrintCustomerStatements()
+                'GTI Milestone 4: statements for one or many customers, in the new layout
+                Cursor = Cursors.Default
+                frmGtiStatements.ShowFor(Me)
             Case Is = UCase("A/R Aging Analysis")
                 PrintAgingAnalysis()
             Case Is = UCase("Cashbook Transactions")
@@ -5721,7 +5774,7 @@ RaiseErr:
             Case Is = UCase("--")
 
             Case Is = UCase("Customer Statements")
-                PrintCustomerStatements()
+                'Opened by the first handler of this event (GTI Milestone 4)
             Case Is = UCase("A/R Aging Analysis")
                 PrintAgingAnalysis()
             Case Is = UCase("Cashbook Transactions")

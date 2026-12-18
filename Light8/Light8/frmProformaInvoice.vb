@@ -568,6 +568,7 @@ RaiseErr:
         'Update the controls table
         objCommand = New Data.OleDb.OleDbCommand("UPDATE ControlNumbers SET Proforma = " & CDbl(txtReference.Text) & "", cnn)
         objCommand.ExecuteNonQuery()
+        GtiLogDocumentSaved(GtiDocProforma, CLng(Val(txtReference.Text)), Nothing, True)
         If MessageBox.Show("Proforma has been processed successfully. Do you want to print it now",
                 "Proforma Generation", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = MsgBoxResult.Yes Then
             'Print the quotation
@@ -575,7 +576,9 @@ RaiseErr:
 
             Dim documentType As String = "PROFORMA"
             Dim docNumber As Long = CLng(txtReference.Text)
-            If UCase(strPrintDocumentsTo) = UCase("pdf") Then
+            If GtiPrintDocument(docNumber, documentType, Me) Then
+                'GTI Milestone 4: shown in the new layout (print, PDF, e-mail, currency)
+            ElseIf UCase(strPrintDocumentsTo) = UCase("pdf") Then
                 boolAbort = False
                 PrintCustomerPdfDocument(docNumber, documentType)
                 If boolAbort = False Then

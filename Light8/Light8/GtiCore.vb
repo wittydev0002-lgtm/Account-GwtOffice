@@ -201,6 +201,7 @@ Module GtiCore
             GtiAddColumn("ProjectsMain", "ProjectStatus", "NVARCHAR(30) NOT NULL DEFAULT 'Active'")
             GtiEnsureConstructionSchema()
             GtiEnsureJobSchema()
+            GtiEnsureDocumentSchema()
         Catch ex As Exception
             MessageBox.Show("The database could not be prepared for this version of the program." & vbCrLf & vbCrLf & ex.Message,
                 "Database Update", MessageBoxButtons.OK, MessageBoxIcon.Warning)

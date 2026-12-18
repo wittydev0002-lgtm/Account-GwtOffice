@@ -228,7 +228,9 @@ RaiseErr:
 
                 Dim documentType As String = "INVOICE"
                 Dim docNumber As Long = intSelectedTransaction
-                If UCase(strPrintDocumentsTo) = UCase("pdf") Then
+                If GtiPrintDocument(docNumber, documentType, Me) Then
+                    'GTI Milestone 4: shown in the new layout (print, PDF, e-mail, currency)
+                ElseIf UCase(strPrintDocumentsTo) = UCase("pdf") Then
                     boolAbort = False
                     PrintCustomerPdfDocument(docNumber, documentType)
                     If boolAbort = False Then

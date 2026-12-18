@@ -63,8 +63,9 @@ Public Class frmGtiProjectSummary
         btnMaterials.SetBounds(552, 40, 90, 28) : btnMaterials.Text = "Materials"
         btnEquipment.SetBounds(648, 40, 120, 28) : btnEquipment.Text = "Serial / warranty"
         btnHistory.SetBounds(774, 40, 80, 28) : btnHistory.Text = "History"
-        pnlTop.Controls.AddRange(New Control() {btnRefresh, btnClaims, btnVariations, btnPrint, btnExport, btnMaterials, btnEquipment, btnHistory})
-        lblCount.SetBounds(868, 46, 600, 20)
+        btnAttachments.SetBounds(860, 40, 100, 28) : btnAttachments.Text = "Attachments" : btnAttachments.Name = "btnAttachments"
+        pnlTop.Controls.AddRange(New Control() {btnRefresh, btnClaims, btnVariations, btnPrint, btnExport, btnMaterials, btnEquipment, btnHistory, btnAttachments})
+        lblCount.SetBounds(974, 46, 600, 20)
         lblCount.ForeColor = Color.DimGray
         pnlTop.Controls.Add(lblCount)
 
@@ -307,6 +308,15 @@ Public Class frmGtiProjectSummary
             frm.ShowIcon = False
             frm.ShowDialog(Me)
         End Using
+    End Sub
+
+    Private WithEvents btnAttachments As New Button()
+
+    ' Files that belong to the project (drawings, Excel sheets, signed documents).
+    Private Sub btnAttachments_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAttachments.Click
+        Dim projectNumber As Integer = ProjectForAction()
+        If projectNumber <= 0 Then Exit Sub
+        GtiShowAttachments(Me.FindForm(), GtiAttachProject, projectNumber.ToString(), "Project " & GtiProjectCaption(projectNumber))
     End Sub
 
     Private Sub btnHistory_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnHistory.Click

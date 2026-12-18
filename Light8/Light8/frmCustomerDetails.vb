@@ -1639,6 +1639,11 @@ RaiseErr:
     End Sub
 
     Private Sub btnPeriodStatement_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnPeriodStatement.Click
+        If GtiUseNewLayout() Then
+            'GTI Milestone 4: statement in the new layout
+            frmGtiStatements.ShowFor(Me, txtAccountNo.Text)
+            Exit Sub
+        End If
         Dim prntCom As New CommonLibrary.Commons.CommonFunctions
         prntCom.PrintCustomerStatement(txtAccountNo.Text)
     End Sub
@@ -2095,6 +2100,12 @@ RaiseErr:
 
     Private Sub btnUnpaidInvoices_Click(sender As System.Object, e As System.EventArgs) Handles btnUnpaidInvoices.Click
         On Error GoTo RaiseErr
+        If GtiUseNewLayout() Then
+            'GTI Milestone 4: statement of unpaid invoices in the new layout
+            Dim gtiJob As GtiPrintJob = GtiStatementJob(txtAccountNo.Text, Date.Today, Date.Today, True)
+            If gtiJob IsNot Nothing Then frmGtiDocumentViewer.ShowJob(Me, gtiJob)
+            Exit Sub
+        End If
         boolAbort = False
         Dim myComm As New CommonLibrary.Commons.CommonFunctions
         myComm.DateRangeSpecification()

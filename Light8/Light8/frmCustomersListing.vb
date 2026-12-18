@@ -328,6 +328,11 @@ RaiseErr:
 
     Private Sub mnuPrintCustomerStatement_Click(sender As System.Object, e As System.EventArgs) Handles mnuPrintCustomerStatement.Click
         GetSelectedCustomer()
+        If GtiUseNewLayout() Then
+            'GTI Milestone 4: statement in the new layout (all transactions or unpaid invoices only)
+            frmGtiStatements.ShowFor(Me.FindForm(), strSelectedAccount)
+            Exit Sub
+        End If
         Dim prntCom As New CommonLibrary.Commons.CommonFunctions
         prntCom.PrintCustomerStatement(strSelectedAccount)
     End Sub

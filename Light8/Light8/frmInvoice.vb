@@ -682,8 +682,11 @@ RaiseErr:
         End If
 
         boolAbort = False
+        Dim gtiNumber As Long = If(boolEditStatusTwo, CLng(intSelectedTransaction), CLng(Val(txtReference.Text)))
+        Dim gtiBefore As Double? = GtiDocumentTotal(GtiDocInvoice, gtiNumber)
         FinishSale()
         If boolAbort = True Then Exit Sub
+        GtiLogDocumentSaved(GtiDocInvoice, gtiNumber, gtiBefore)
 
         'If boolCalledFromListing = True Then
         '    PrintCustomerInvoice()
@@ -1454,7 +1457,9 @@ RaiseErr:
 
                 Dim documentType As String = "INVOICE"
                 Dim docNumber As Long = intPrintReference
-                If UCase(strPrintDocumentsTo) = UCase("pdf") Then
+                If GtiPrintDocument(docNumber, documentType, Me) Then
+                    'GTI Milestone 4: shown in the new layout (print, PDF, e-mail, currency)
+                ElseIf UCase(strPrintDocumentsTo) = UCase("pdf") Then
                     boolAbort = False
                     PrintCustomerPdfDocument(docNumber, documentType)
                     If boolAbort = False Then
@@ -2203,8 +2208,11 @@ RaiseErr:
             Exit Sub
         End If
         boolAbort = False
+        Dim gtiNumber As Long = If(boolEditStatusTwo, CLng(intSelectedTransaction), CLng(Val(txtReference.Text)))
+        Dim gtiBefore As Double? = GtiDocumentTotal(GtiDocInvoice, gtiNumber)
         FinishSale()
         If boolAbort = True Then Exit Sub
+        GtiLogDocumentSaved(GtiDocInvoice, gtiNumber, gtiBefore)
         If boolEditStatus = False Then
             'If boolCalledFromListing = True Then
             '    PrintCustomerInvoice()

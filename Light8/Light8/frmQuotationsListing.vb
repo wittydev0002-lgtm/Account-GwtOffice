@@ -157,7 +157,9 @@ RaiseErr:
             If IsNumeric(dGridQuotes.CurrentRow.Cells(0).Value.ToString) Then
                 intSelectedTransaction = CInt(dGridQuotes.CurrentRow.Cells(0).Value.ToString)
                 boolPrinterAlreadySelected = False
-                If UCase(strPrintDocumentsTo) = UCase("pdf") Then
+                If GtiPrintDocument(intSelectedTransaction, DocumentType, Me) Then
+                    'GTI Milestone 4: shown in the new layout (print, PDF, e-mail, currency)
+                ElseIf UCase(strPrintDocumentsTo) = UCase("pdf") Then
                     PrintCustomerPdfDocument(intSelectedTransaction, DocumentType)
                     If boolAbort = False Then
                         Cursor = DefaultCursor

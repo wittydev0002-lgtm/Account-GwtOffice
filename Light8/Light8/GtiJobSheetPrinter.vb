@@ -67,17 +67,44 @@ Public Class GtiJobSheetPrinter
         End Try
     End Function
 
+    ''' <summary>Saves a job sheet as a PDF file (used by the monthly filing).</summary>
+    Public Shared Sub SavePdf(ByVal jobNumber As Integer, ByVal fileName As String)
+        Dim printer As New GtiJobSheetPrinter(jobNumber)
+        Try
+            GtiSavePdf(AddressOf printer.CreateDocument, fileName)
+        Finally
+            printer.Release()
+        End Try
+    End Sub
+
     Private Sub Release()
         For Each picture As Image In pictures
             picture.Dispose()
         Next
         pictures.Clear()
+        watermark = Nothing
+        footerLogos = Nothing
+    End Sub
+
+    ' Branding shared with the other documents: the faded watermark and the dealer logos at the bottom.
+    Private watermark As Image
+    Private watermarkStrength As Integer
+    Private footerLogos As List(Of Image)
+
+    Private Sub LoadBranding()
+        If footerLogos IsNot Nothing Then Exit Sub
+        footerLogos = GtiFooterLogos()
+        pictures.AddRange(footerLogos)
+        watermark = GtiWatermarkImage()
+        If watermark IsNot Nothing Then pictures.Add(watermark)
+        watermarkStrength = GtiWatermarkStrength()
     End Sub
 
     Private Function CreateDocument() As PrintDocument
         Dim document As New PrintDocument()
         document.DocumentName = "Job Sheet " & jobNumber
-        document.DefaultPageSettings.Margins = New Margins(60, 60, 50, 60)
+        LoadBranding()
+        document.DefaultPageSettings.Margins = New Margins(60, 60, 50, If(footerLogos.Count > 0, 105, 60))
         AddHandler document.BeginPrint, Sub(sender As Object, e As PrintEventArgs)
                                             nextBlock = 0
                                             pageNumber = 0
@@ -95,6 +122,10 @@ Public Class GtiJobSheetPrinter
             BuildBlocks(g)
         End If
         pageNumber += 1
+        If watermark IsNot Nothing Then
+            Dim side As Single = area.Width * 0.72F
+            GtiDrawFaded(g, watermark, New RectangleF(area.Left + (area.Width - side) / 2, area.Top + (area.Height - side) / 2, side, side), watermarkStrength)
+        End If
         Dim y As Single = area.Top
         Dim firstOnPage As Boolean = True
         While nextBlock < blocks.Count
@@ -108,9 +139,33 @@ Public Class GtiJobSheetPrinter
             nextBlock += 1
             firstOnPage = False
         End While
-        g.DrawString("Job sheet " & jobNumber & "   -   page " & pageNumber, fontSmall, Brushes.Gray, area.Left, area.Bottom + 12)
+        Dim footerTop As Single = area.Bottom + 12
+        If footerLogos.Count > 0 Then
+            ' The dealer and brand logos, in a row above the page line.
+            Const rowHeight As Single = 36
+            Const gap As Single = 22
+            Dim widths As New List(Of Single)
+            Dim total As Single = gap * (footerLogos.Count - 1)
+            Dim maxWidth As Single = (area.Width - total) / footerLogos.Count
+            For Each picture As Image In footerLogos
+                Dim scale As Single = Math.Min(rowHeight / picture.Height, maxWidth / picture.Width)
+                widths.Add(picture.Width * scale)
+                total += picture.Width * scale
+            Next
+            Dim left As Single = area.Left + (area.Width - total) / 2
+            Dim oldMode As InterpolationMode = g.InterpolationMode
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic
+            For i As Integer = 0 To footerLogos.Count - 1
+                Dim height As Single = footerLogos(i).Height * (widths(i) / footerLogos(i).Width)
+                g.DrawImage(footerLogos(i), left, area.Bottom + 10 + (rowHeight - height) / 2, widths(i), height)
+                left += widths(i) + gap
+            Next
+            g.InterpolationMode = oldMode
+            footerTop = area.Bottom + 54
+        End If
+        g.DrawString("Job sheet " & jobNumber & "   -   page " & pageNumber, fontSmall, Brushes.Gray, area.Left, footerTop)
         g.DrawString("Printed " & Date.Now.ToString("dd-MM-yyyy HH:mm"), fontSmall, Brushes.Gray,
-            New RectangleF(area.Left, area.Bottom + 12, area.Width, 14), New StringFormat() With {.Alignment = StringAlignment.Far})
+            New RectangleF(area.Left, footerTop, area.Width, 14), New StringFormat() With {.Alignment = StringAlignment.Far})
         e.HasMorePages = nextBlock < blocks.Count
     End Sub
 
@@ -176,10 +231,9 @@ Public Class GtiJobSheetPrinter
     Private Sub AddHeader(ByVal g As Graphics, ByVal job As DataRow)
         Dim logo As Image = Nothing
         Try
-            If Not String.IsNullOrEmpty(strLogoPath) AndAlso System.IO.File.Exists(strLogoPath) Then
-                logo = GtiImageFromBytes(System.IO.File.ReadAllBytes(strLogoPath))
-                If logo IsNot Nothing Then pictures.Add(logo)
-            End If
+            ' The logo saved under Documents and Branding, or else the picture file of Organization Settings.
+            logo = GtiLogoImage()
+            If logo IsNot Nothing Then pictures.Add(logo)
         Catch ex As Exception
             logo = Nothing
         End Try

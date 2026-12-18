@@ -95,7 +95,10 @@ Public Class frmCreditNotesListings
                         strAccount = dGridCreditNotes.CurrentRow.Cells(2).Value.ToString
                     End If
                 End If
-                DebitCreditNotePrint("CREDIT NOTE", intSelectedTransaction, strAccount)
+                'GTI Milestone 4: the new layout, or else the standard print
+                If Not GtiPrintDocument(intSelectedTransaction, GtiDocCreditNote, Me.FindForm()) Then
+                    DebitCreditNotePrint("CREDIT NOTE", intSelectedTransaction, strAccount)
+                End If
 
             End If
         End If

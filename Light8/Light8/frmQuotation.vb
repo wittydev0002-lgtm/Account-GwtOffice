@@ -600,13 +600,16 @@ RaiseErr:
         'Update the controls table
         objCommand = New Data.OleDb.OleDbCommand("UPDATE ControlNumbers SET Quotations = " & CDbl(txtReference.Text) & "", cnn)
         objCommand.ExecuteNonQuery()
+        GtiLogDocumentSaved(GtiDocQuotation, CLng(Val(txtReference.Text)), Nothing, True)
         If MessageBox.Show("Quote has been processed successfully. Do you want to print it now", "Quote Generation", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = MsgBoxResult.Yes Then
             'Print the quotation
             boolPrinterAlreadySelected = False
 
             Dim documentType As String = "QUOTATION"
             Dim docNumber As Long = txtReference.Text
-            If UCase(strPrintDocumentsTo) = UCase("pdf") Then
+            If GtiPrintDocument(docNumber, documentType, Me) Then
+                'GTI Milestone 4: shown in the new layout (print, PDF, e-mail, currency)
+            ElseIf UCase(strPrintDocumentsTo) = UCase("pdf") Then
                 boolAbort = False
                 PrintCustomerPdfDocument(docNumber, documentType)
                 If boolAbort = False Then

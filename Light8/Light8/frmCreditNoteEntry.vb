@@ -593,6 +593,7 @@ RaiseErr:
 
         'SalesLedgerControl(-DateAndTime - DebtorsControl - Adjustment)
 
+        GtiLogDocumentSaved(GtiDocCreditNote, CLng(Val(lblDocumentNumber.Text)), Nothing, True)
         If MessageBox.Show("Credit note saved successfully. Do you want to print the credit note right now?", _
             "Process Success", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = MsgBoxResult.Yes Then
             PrintCreditNote()
@@ -631,7 +632,9 @@ RaiseErr:
 
         Dim documentType As String = "CREDIT NOTE"
         Dim docNumber As Long = CDbl(lblDocumentNumber.Text)
-        If UCase(strPrintDocumentsTo) = UCase("pdf") Then
+        If GtiPrintDocument(docNumber, documentType, Me) Then
+            'GTI Milestone 4: shown in the new layout (print, PDF, e-mail, currency)
+        ElseIf UCase(strPrintDocumentsTo) = UCase("pdf") Then
             boolAbort = False
             PrintCustomerPdfDocument(DocNumber, documentType)
             If boolAbort = False Then
