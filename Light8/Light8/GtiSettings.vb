@@ -63,6 +63,7 @@ Module GtiSettings
         End If
 
         GtiEnsureDocumentPictureSchema()
+        GtiEnsureQuoteExtraSchema()
     End Sub
 
 #End Region

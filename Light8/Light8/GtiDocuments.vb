@@ -140,6 +140,9 @@ Module GtiDocuments
         Public Discount As Double
         Public Tax As Double
         Public Total As Double
+        ''' <summary>Quotations: labour for this line, next to the material price.</summary>
+        Public LabourQty As Double
+        Public LabourRate As Double
         ''' <summary>A line without price and total: a heading or comment between the items.</summary>
         Public TextOnly As Boolean
     End Class
@@ -152,6 +155,8 @@ Module GtiDocuments
         Public Details As New List(Of String())
         Public Lines As New List(Of DocumentLine)
         Public Notes As String = ""
+        ''' <summary>Quotations: P&amp;G (preliminaries and general) as a percentage of the subtotal.</summary>
+        Public PgPercent As Double
         ''' <summary>Pictures that belong to the story of the document, printed under the notes.</summary>
         Public Pictures As New List(Of GtiDocumentPictures.GtiDocumentPicture)
         Public VatRate As Double
@@ -288,8 +293,19 @@ Module GtiDocuments
         GtiGetDocumentCurrency(type, number, data.Currency, data.Rate)
         If data.Currency <> GtiBaseCurrency() Then data.Details.Add(New String() {"Currency", data.Currency})
 
+        Dim labour As New Dictionary(Of Integer, Double())
+        If type = GtiDocQuotation Then
+            labour = GtiQuoteLabourLines(number)
+            data.PgPercent = GtiQuotePgPercent(number)
+        End If
+        Dim position As Integer = -1
         For Each row As DataRow In lines.Rows
+            position += 1
             Dim line As New DocumentLine()
+            If labour.ContainsKey(position) Then
+                line.LabourQty = labour(position)(0)
+                line.LabourRate = labour(position)(1)
+            End If
             line.Description = Trim(Convert.ToString(row("Description")))
             line.Quantity = GtiNumber(row("Quantity"))
             Dim price As Double = GtiNumber(row("Price"))
@@ -299,7 +315,8 @@ Module GtiDocuments
             If inclusive AndAlso line.Quantity <> 0 Then price -= line.Tax / line.Quantity
             line.UnitPrice = price
             line.Total = price * line.Quantity - line.Discount + line.Tax
-            line.TextOnly = Math.Abs(price) < 0.000001 AndAlso Math.Abs(line.Tax) < 0.000001 AndAlso Math.Abs(line.Discount) < 0.000001
+            line.TextOnly = Math.Abs(price) < 0.000001 AndAlso Math.Abs(line.Tax) < 0.000001 AndAlso Math.Abs(line.Discount) < 0.000001 _
+                AndAlso Math.Abs(line.LabourQty * line.LabourRate) < 0.000001
             If line.Description = "" AndAlso line.TextOnly Then Continue For
             data.Lines.Add(line)
         Next
@@ -330,10 +347,22 @@ Module GtiDocuments
         For Each line As DocumentLine In data.Lines
             If Math.Abs(line.Discount) > 0.004 Then hasDiscount = True
         Next
+        Dim hasLabour As Boolean = False
+        For Each line As DocumentLine In data.Lines
+            If Math.Abs(line.LabourQty * line.LabourRate) > 0.004 Then hasLabour = True
+        Next
         Dim headers As String()
         Dim widths As Single()
         Dim right As Boolean()
-        If hasDiscount Then
+        If hasLabour AndAlso hasDiscount Then
+            headers = New String() {"Description", "Qty", "Unit price", "Discount", "Material", "Lab. qty", "Lab. rate", "Labour"}
+            widths = New Single() {0.22F, 0.07F, 0.12F, 0.1F, 0.13F, 0.1F, 0.12F, 0.14F}
+            right = New Boolean() {False, True, True, True, True, True, True, True}
+        ElseIf hasLabour Then
+            headers = New String() {"Description", "Qty", "Unit price", "Material", "Lab. qty", "Lab. rate", "Labour"}
+            widths = New Single() {0.3F, 0.07F, 0.13F, 0.14F, 0.1F, 0.12F, 0.14F}
+            right = New Boolean() {False, True, True, True, True, True, True}
+        ElseIf hasDiscount Then
             headers = New String() {"Description", "Qty", "Unit price", "Discount", "VAT", "Total"}
             widths = New Single() {0.4F, 0.08F, 0.14F, 0.11F, 0.12F, 0.15F}
             right = New Boolean() {False, True, True, True, True, True}
@@ -348,6 +377,7 @@ Module GtiDocuments
         Dim discount As Double = 0
         Dim tax As Double = 0
         Dim total As Double = 0
+        Dim labourTotal As Double = 0
         For Each line As DocumentLine In data.Lines
             Dim cells As New List(Of String)
             cells.Add(line.Description)
@@ -355,6 +385,27 @@ Module GtiDocuments
                 For i As Integer = 2 To headers.Length
                     cells.Add("")
                 Next
+            ElseIf hasLabour Then
+                ' Material and labour side by side on the line.
+                Dim material As Double = line.UnitPrice * line.Quantity
+                Dim lineLabour As Double = Math.Round(line.LabourQty * line.LabourRate, 2)
+                Dim hasMaterial As Boolean = Math.Abs(material) > 0.004 OrElse Math.Abs(line.Discount) > 0.004
+                cells.Add(If(hasMaterial, line.Quantity.ToString("#,##0.##"), ""))
+                cells.Add(If(hasMaterial, GtiMoney(line.UnitPrice / rate), ""))
+                If hasDiscount Then cells.Add(If(Math.Abs(line.Discount) > 0.004, GtiMoney(line.Discount / rate), ""))
+                cells.Add(If(hasMaterial, GtiMoney(material / rate), ""))
+                If Math.Abs(lineLabour) > 0.004 Then
+                    cells.Add(line.LabourQty.ToString("#,##0.##"))
+                    cells.Add(GtiMoney(line.LabourRate / rate))
+                    cells.Add(GtiMoney(lineLabour / rate))
+                Else
+                    cells.AddRange(New String() {"", "", ""})
+                End If
+                labourTotal += Math.Round(lineLabour / rate, 2)
+                gross += Math.Round(material / rate, 2)
+                discount += Math.Round(line.Discount / rate, 2)
+                tax += Math.Round(line.Tax / rate, 2)
+                total += Math.Round(line.Total / rate, 2)
             Else
                 cells.Add(line.Quantity.ToString("#,##0.##"))
                 cells.Add(GtiMoney(line.UnitPrice / rate))
@@ -371,9 +422,23 @@ Module GtiDocuments
         p.AddSpace(6)
 
         Dim totals As New List(Of String())
-        totals.Add(New String() {"Subtotal", GtiMoney(gross)})
-        If hasDiscount Then totals.Add(New String() {"Less discount", GtiMoney(discount)})
-        totals.Add(New String() {If(Math.Abs(tax) < 0.005, "VAT", "VAT (" & data.VatRate.ToString("0.##") & "%)"), GtiMoney(tax)})
+        If hasLabour OrElse data.PgPercent > 0 Then
+            ' Quotation with labour or P&G: materials, labour, the subtotal of both, P&G on that subtotal, then VAT on everything.
+            Dim sums As GtiQuoteExtras.GtiQuoteTotals = GtiQuoteSums(gross, discount, tax, labourTotal, data.PgPercent, data.VatRate)
+            If hasLabour Then
+                totals.Add(New String() {"Materials", GtiMoney(gross)})
+                totals.Add(New String() {"Labour", GtiMoney(sums.Labour)})
+            End If
+            If hasDiscount Then totals.Add(New String() {"Less discount", GtiMoney(discount)})
+            totals.Add(New String() {"Subtotal", GtiMoney(sums.Subtotal)})
+            If sums.PgPercent > 0 Then totals.Add(New String() {"P&G (" & sums.PgPercent.ToString("0.##") & "%)", GtiMoney(sums.Pg)})
+            tax = sums.Vat
+            total = sums.Total
+        Else
+            totals.Add(New String() {"Subtotal", GtiMoney(gross)})
+            If hasDiscount Then totals.Add(New String() {"Less discount", GtiMoney(discount)})
+        End If
+        totals.Add(New String() {If(Math.Abs(tax) < 0.005 OrElse data.VatRate <= 0, "VAT", "VAT (" & data.VatRate.ToString("0.##") & "%)"), GtiMoney(tax)})
         totals.Add(New String() {If(data.Type = GtiDocCreditNote, "TOTAL CREDIT", "TOTAL") & " (" & data.Currency & ")", GtiMoney(total, data.Currency)})
         Dim leftText As String = ""
         If foreign Then

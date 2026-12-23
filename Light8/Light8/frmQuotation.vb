@@ -600,6 +600,7 @@ RaiseErr:
         'Update the controls table
         objCommand = New Data.OleDb.OleDbCommand("UPDATE ControlNumbers SET Quotations = " & CDbl(txtReference.Text) & "", cnn)
         objCommand.ExecuteNonQuery()
+        GtiSaveQuoteExtras()
         GtiLogDocumentSaved(GtiDocQuotation, CLng(Val(txtReference.Text)), Nothing, True)
         If MessageBox.Show("Quote has been processed successfully. Do you want to print it now", "Quote Generation", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = MsgBoxResult.Yes Then
             'Print the quotation
@@ -774,6 +775,7 @@ RaiseErr:
     End Sub
 
     Private Sub btnConvert_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnConvert.Click
+        If Not GtiConfirmConvertWithExtras() Then Exit Sub
         boolAbort = False
 
         strSelectedAccountName = txtAccountName.Text

@@ -44,6 +44,27 @@ Light8
 <member name="M:Light8.frmProjectClaims.OpenProject(System.Int32)">
  <summary>Opens the claims of one project directly (used by the project summary).</summary>
 </member>
+<member name="M:Light8.frmQuotation.GtiScreenLabour">
+ <summary>Labour of all lines on the screen.</summary>
+</member>
+<member name="M:Light8.frmQuotation.GtiScreenSums">
+ <summary>The sums of the quote as it stands on the screen.</summary>
+</member>
+<member name="M:Light8.frmQuotation.GtiLoadExtras">
+ <summary>Shows the stored labour and P&amp;G of the opened quote (also used by the tests).</summary>
+</member>
+<member name="M:Light8.frmQuotation.GtiSaveQuoteExtras">
+ <summary>
+ Called when the quote was saved: stores the labour of its lines and the P&amp;G percentage, and puts the full
+ total (items, labour and P&amp;G) on the quote, so the list of quotations shows the same total as the printed quote.
+ </summary>
+</member>
+<member name="M:Light8.frmQuotation.GtiConfirmConvertWithExtras">
+ <summary>
+ An invoice made from a quote gets the item lines only. When the quote has labour or P&amp;G the user is told,
+ so they can add them to the invoice as lines.
+ </summary>
+</member>
 <member name="T:Light8.frmReplace">
  <summary>
  This class provides four subroutines used to:
@@ -464,8 +485,14 @@ Light8
 <member name="M:Light8.GtiDocuments.GtiLogDocumentSaved(System.String,System.Int64,System.Nullable{System.Double},System.Boolean)">
  <summary>Writes a line to the activity log when a document was created or changed ('before' is its total before the change).</summary>
 </member>
+<member name="F:Light8.GtiDocuments.DocumentLine.LabourQty">
+ <summary>Quotations: labour for this line, next to the material price.</summary>
+</member>
 <member name="F:Light8.GtiDocuments.DocumentLine.TextOnly">
  <summary>A line without price and total: a heading or comment between the items.</summary>
+</member>
+<member name="F:Light8.GtiDocuments.DocumentData.PgPercent">
+ <summary>Quotations: P&amp;G (preliminaries and general) as a percentage of the subtotal.</summary>
 </member>
 <member name="F:Light8.GtiDocuments.DocumentData.Pictures">
  <summary>Pictures that belong to the story of the document, printed under the notes.</summary>
@@ -589,6 +616,34 @@ Light8
 </member>
 <member name="M:Light8.frmGtiCropPicture.PictureArea">
  <summary>The marked area in pixels of the picture.</summary>
+</member>
+<member name="T:Light8.GtiQuoteExtras">
+ <summary>
+ Additions to quotations: labour (quantity and rate) next to the material price on every line, and a
+ P&amp;G line (preliminaries and general) that is a percentage of the subtotal. They are kept in their own
+ tables, because the quotation screen deletes and re-inserts the lines of a quote when it is saved.
+ </summary>
+</member>
+<member name="T:Light8.GtiQuoteExtras.GtiQuoteTotals">
+ <summary>The sums of a quotation with labour and P&amp;G.</summary>
+</member>
+<member name="F:Light8.GtiQuoteExtras.GtiQuoteTotals.ExtraVat">
+ <summary>VAT on labour and P&amp;G only.</summary>
+</member>
+<member name="M:Light8.GtiQuoteExtras.GtiQuoteSums(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>
+ The sums of a quote. Labour and P&amp;G carry VAT at the same rate as the items of the quote: a quote without VAT
+ on its items has no VAT on labour either. A quote with labour only uses the VAT rate of the quote.
+ </summary>
+</member>
+<member name="M:Light8.GtiQuoteExtras.GtiQuoteLabourLines(System.Int64)">
+ <summary>Labour of the lines of a quote: line position (0 = first saved line) with quantity and rate.</summary>
+</member>
+<member name="M:Light8.GtiQuoteExtras.GtiSaveQuoteExtraData(System.Int64,System.Collections.Generic.Dictionary{System.Int32,System.Double[]},System.Double)">
+ <summary>Replaces the labour and the P&amp;G percentage stored for a quote.</summary>
+</member>
+<member name="M:Light8.GtiQuoteExtras.GtiSavedQuoteSums(System.Int64)">
+ <summary>The sums of a saved quote, read from the database.</summary>
 </member>
 <member name="T:Light8.frmGtiDocumentViewer">
  <summary>
