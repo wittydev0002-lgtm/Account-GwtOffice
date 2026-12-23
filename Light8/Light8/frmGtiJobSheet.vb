@@ -33,6 +33,10 @@ Public Class frmGtiJobSheet
     Private dirty As Boolean = False
     Private loading As Boolean = True
     Private customerNumbers As New List(Of String)
+    Private customerNames As New List(Of String)
+    Private customerTip As ToolTip
+    ' The site address that was filled in from the customer's own address (not typed by the user).
+    Private defaultedAddress As String = ""
 
     Private lblNumber As New Label()
     Private dpDate As New DateTimePicker()
@@ -197,8 +201,10 @@ Public Class frmGtiJobSheet
         cboCustomer.Name = "cboCustomer"
         cboCustomer.SetBounds(120, 16, 420, 23)
         cboCustomer.DropDownStyle = ComboBoxStyle.DropDown
-        cboCustomer.AutoCompleteMode = AutoCompleteMode.SuggestAppend
-        cboCustomer.AutoCompleteSource = AutoCompleteSource.ListItems
+        ' The list is not filled with all customers: it shows only the customers that match what is typed.
+        cboCustomer.MaxDropDownItems = 12
+        customerTip = New ToolTip()
+        customerTip.SetToolTip(cboCustomer, "Type the first letters of the customer's name; the list then shows only the matching customers.")
         Caption(page, "Project / site", 14, 52)
         cboProject.Name = "cboProject"
         cboProject.SetBounds(120, 48, 420, 23) : cboProject.DropDownStyle = ComboBoxStyle.DropDownList
@@ -312,8 +318,9 @@ Public Class frmGtiJobSheet
             loading = True
             cboCustomer.Items.Clear()
             customerNumbers.Clear()
+            customerNames.Clear()
             For Each row As DataRow In GtiTable("SELECT AccountNumber, AccountName FROM Customers ORDER BY AccountName").Rows
-                cboCustomer.Items.Add(Convert.ToString(row("AccountName")))
+                customerNames.Add(Trim(Convert.ToString(row("AccountName"))))
                 customerNumbers.Add(Convert.ToString(row("AccountNumber")))
             Next
             cboTechnician.Items.Add("")
@@ -370,7 +377,8 @@ Public Class frmGtiJobSheet
         End If
         Dim customerNumber As String = Convert.ToString(row("CustomerNumber"))
         Dim index As Integer = If(customerNumber = "", -1, customerNumbers.IndexOf(customerNumber))
-        If index >= 0 Then cboCustomer.SelectedIndex = index Else cboCustomer.Text = Convert.ToString(row("CustomerName"))
+        cboCustomer.Items.Clear()
+        cboCustomer.Text = If(index >= 0, customerNames(index), Convert.ToString(row("CustomerName")))
         LoadProjects(customerNumber, CInt(GtiNumber(row("ProjectNumber"))))
         txtSiteName.Text = Convert.ToString(row("SiteName"))
         txtSiteAddress.Text = Convert.ToString(row("SiteAddress"))
@@ -468,10 +476,73 @@ Public Class frmGtiJobSheet
 #Region "Customer and project"
 
     Private Function SelectedCustomerNumber() As String
-        Dim index As Integer = cboCustomer.FindStringExact(Trim(cboCustomer.Text))
-        If index < 0 OrElse index >= customerNumbers.Count Then Return ""
-        Return customerNumbers(index)
+        Dim typed As String = Trim(cboCustomer.Text)
+        If typed = "" Then Return ""
+        For i As Integer = 0 To customerNames.Count - 1
+            If String.Equals(customerNames(i), typed, StringComparison.OrdinalIgnoreCase) Then Return customerNumbers(i)
+        Next
+        Return ""
     End Function
+
+    ''' <summary>
+    ''' The customers that match what was typed: first the names that begin with it, then the names in which
+    ''' another word begins with it. Nothing typed gives no customers, so the whole list is never shown.
+    ''' </summary>
+    Public Function MatchingCustomers(ByVal typed As String) As String()
+        Const maxShown As Integer = 50
+        Dim text As String = Trim(typed & "")
+        Dim first As New List(Of String)
+        Dim others As New List(Of String)
+        If text = "" Then Return first.ToArray()
+        For Each name As String In customerNames
+            If name.StartsWith(text, StringComparison.OrdinalIgnoreCase) Then
+                first.Add(name)
+            ElseIf name.IndexOf(" " & text, StringComparison.OrdinalIgnoreCase) >= 0 Then
+                others.Add(name)
+            End If
+        Next
+        first.AddRange(others)
+        If first.Count > maxShown Then first.RemoveRange(maxShown, first.Count - maxShown)
+        Return first.ToArray()
+    End Function
+
+    ' While typing: the list shows only the matching customers.
+    Private Sub cboCustomer_TextUpdate(ByVal sender As Object, ByVal e As EventArgs) Handles cboCustomer.TextUpdate
+        If loading Then Exit Sub
+        Dim typed As String = cboCustomer.Text
+        Dim matches As String() = MatchingCustomers(typed)
+        loading = True
+        Try
+            cboCustomer.BeginUpdate()
+            cboCustomer.Items.Clear()
+            cboCustomer.Items.AddRange(matches)
+            cboCustomer.EndUpdate()
+            cboCustomer.DroppedDown = matches.Length > 0
+            ' Changing the list must not change what was typed.
+            cboCustomer.Text = typed
+            cboCustomer.SelectionStart = typed.Length
+            cboCustomer.SelectionLength = 0
+            Cursor.Current = Cursors.Default
+        Finally
+            loading = False
+        End Try
+        dirty = True
+    End Sub
+
+    ' The arrow of the box: again only the customers that match what is typed.
+    Private Sub cboCustomer_DropDown(ByVal sender As Object, ByVal e As EventArgs) Handles cboCustomer.DropDown
+        If loading Then Exit Sub
+        Dim typed As String = cboCustomer.Text
+        Dim matches As String() = MatchingCustomers(typed)
+        loading = True
+        Try
+            cboCustomer.Items.Clear()
+            cboCustomer.Items.AddRange(matches)
+            cboCustomer.Text = typed
+        Finally
+            loading = False
+        End Try
+    End Sub
 
     Private Sub cboCustomer_Changed(ByVal sender As Object, ByVal e As EventArgs) Handles cboCustomer.SelectedIndexChanged, cboCustomer.Leave
         If loading Then Exit Sub
@@ -490,17 +561,50 @@ Public Class frmGtiJobSheet
                 If txtPhone.Text = "" Then txtPhone.Text = Trim(Convert.ToString(table.Rows(0)("PhoneNumber")))
             End If
         End If
+        DefaultSiteAddress(number)
         dirty = True
     End Sub
 
+    ''' <summary>
+    ''' The site address starts as the customer's own address. A customer with several sites gets the address
+    ''' of the site chosen under "Project / site" instead. An address the user typed is never replaced.
+    ''' </summary>
+    Private Sub DefaultSiteAddress(ByVal customerNumber As String)
+        Dim current As String = Trim(txtSiteAddress.Text)
+        If current <> "" AndAlso current <> defaultedAddress Then Exit Sub
+        Dim address As String = ""
+        If customerNumber <> "" Then
+            Dim table As DataTable = GtiTable("SELECT Address1, Address2, Address3, Address4 FROM Customers WHERE AccountNumber = ?", customerNumber)
+            If table.Rows.Count > 0 Then
+                Dim lines As New List(Of String)
+                For Each column As String In New String() {"Address1", "Address2", "Address3", "Address4"}
+                    Dim line As String = Trim(Convert.ToString(table.Rows(0)(column)))
+                    If line <> "" Then lines.Add(line)
+                Next
+                address = String.Join(vbCrLf, lines.ToArray())
+            End If
+        End If
+        txtSiteAddress.Text = address
+        defaultedAddress = address
+    End Sub
+
     Private Sub cboProject_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles cboProject.SelectedIndexChanged
-        If loading OrElse cboProject.SelectedIndex <= 0 Then Exit Sub
+        If loading Then Exit Sub
+        If cboProject.SelectedIndex <= 0 Then
+            ' No site chosen: back to the customer's own address (unless an address was typed).
+            DefaultSiteAddress(SelectedCustomerNumber())
+            Exit Sub
+        End If
         ' The site details of the project are copied in, and can still be changed for this job.
         Dim table As DataTable = GtiTable("SELECT SiteName, SiteAddress, SiteContact, SitePhone FROM ProjectsMain WHERE ContractNumber = ?", projectNumbers(cboProject.SelectedIndex))
         If table.Rows.Count = 0 Then Exit Sub
         Dim row As DataRow = table.Rows(0)
         If Trim(Convert.ToString(row("SiteName"))) <> "" Then txtSiteName.Text = Convert.ToString(row("SiteName"))
-        If Trim(Convert.ToString(row("SiteAddress"))) <> "" Then txtSiteAddress.Text = Convert.ToString(row("SiteAddress"))
+        If Trim(Convert.ToString(row("SiteAddress"))) <> "" Then
+            txtSiteAddress.Text = Convert.ToString(row("SiteAddress"))
+            ' Filled in by the program: it may be replaced again when another site or customer is chosen.
+            defaultedAddress = Trim(txtSiteAddress.Text)
+        End If
         If Trim(Convert.ToString(row("SiteContact"))) <> "" Then txtContact.Text = Convert.ToString(row("SiteContact"))
         If Trim(Convert.ToString(row("SitePhone"))) <> "" Then txtPhone.Text = Convert.ToString(row("SitePhone"))
         dirty = True

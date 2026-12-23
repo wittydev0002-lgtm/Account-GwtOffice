@@ -2147,6 +2147,8 @@
     <Compile Include="GtiDocuments.vb" />
     <Compile Include="GtiAttachments.vb" />
     <Compile Include="GtiListButtons.vb" />
+    <Compile Include="GtiDashboard.vb" />
+    <Compile Include="GtiDocumentPictures.vb" />
     <Compile Include="frmGtiDocumentViewer.vb">
       <SubType>Form</SubType>
     </Compile>

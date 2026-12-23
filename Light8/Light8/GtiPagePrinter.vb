@@ -72,6 +72,7 @@ Public Class GtiPagePrinter
     Private companyHeight As Single
     Private addressHeight As Single
     Private titleBelowLogo As Boolean
+    Private logoOnRight As Boolean
 
 #Region "Pictures"
 
@@ -172,12 +173,16 @@ Public Class GtiPagePrinter
     End Function
 
     Private Sub MeasureHeader(ByVal g As Graphics)
-        logoWidth = 0 : logoHeight = 0 : logoIsBanner = False
+        logoWidth = 0 : logoHeight = 0 : logoIsBanner = False : logoOnRight = False
         If logo IsNot Nothing Then
-            ' A wide logo (a letterhead banner) is printed large; a small or square logo stays compact.
-            logoIsBanner = logo.Width >= logo.Height * 1.5F AndAlso logo.Width >= 300
+            ' Normally the logo is printed on the right, under the document number (Documents and Branding).
+            logoOnRight = GtiLogoOnRight()
+            ' On the left: a wide logo (a letterhead banner) is printed large; a small or square logo stays compact.
+            logoIsBanner = Not logoOnRight AndAlso logo.Width >= logo.Height * 1.5F AndAlso logo.Width >= 300
             Dim scale As Single
-            If logoIsBanner Then
+            If logoOnRight Then
+                scale = Math.Min(230.0F / logo.Width, 80.0F / logo.Height)
+            ElseIf logoIsBanner Then
                 scale = Math.Min(ContentWidth / logo.Width, 125.0F / logo.Height)
             Else
                 scale = Math.Min(220.0F / logo.Width, 95.0F / logo.Height)
@@ -190,8 +195,9 @@ Public Class GtiPagePrinter
         companyHeight = If(companyName = "" OrElse logoIsBanner, 0, g.MeasureString(companyName, FontHeading, CInt(leftWidth)).Height)
         addressHeight = If(companyLines = "", 0, g.MeasureString(companyLines, FontSmall, CInt(leftWidth)).Height)
         titleBelowLogo = logoIsBanner AndAlso ContentWidth - logoWidth < 200
-        Dim leftHeight As Single = logoHeight + If(logoHeight > 0, 6, 0) + companyHeight + addressHeight
+        Dim leftHeight As Single = If(logoOnRight, 0, logoHeight + If(logoHeight > 0, 6, 0)) + companyHeight + addressHeight
         Dim rightHeight As Single = If(titleBelowLogo, logoHeight + 6, 0) + 52
+        If logoOnRight Then rightHeight += logoHeight + 4
         firstHeaderHeight = Math.Max(leftHeight, rightHeight) + 14
     End Sub
 
@@ -201,9 +207,13 @@ Public Class GtiPagePrinter
         If logo IsNot Nothing Then
             Dim oldMode As InterpolationMode = g.InterpolationMode
             g.InterpolationMode = InterpolationMode.HighQualityBicubic
-            g.DrawImage(logo, x, top, logoWidth, logoHeight)
+            If logoOnRight Then
+                g.DrawImage(logo, x + ContentWidth - logoWidth, top + 52, logoWidth, logoHeight)
+            Else
+                g.DrawImage(logo, x, top, logoWidth, logoHeight)
+                top += logoHeight + 6
+            End If
             g.InterpolationMode = oldMode
-            top += logoHeight + 6
         End If
         Dim leftWidth As Single = ContentWidth * 0.6F
         If companyHeight > 0 Then
@@ -488,6 +498,59 @@ Public Class GtiPagePrinter
             Blocks.Add(block)
         Next
         AddSpace(8)
+    End Sub
+
+    ''' <summary>
+    ''' Small pictures, three in a row, each with an optional caption under it. A row stays together on a page.
+    ''' The pictures must be registered with Keep, so they live as long as the printer.
+    ''' </summary>
+    Public Sub AddPictures(ByVal g As Graphics, ByVal heading As String, ByVal images As List(Of Image), ByVal captions As List(Of String))
+        If images Is Nothing OrElse images.Count = 0 Then Exit Sub
+        If heading <> "" Then AddHeading(heading)
+        Const perRow As Integer = 3
+        Const gap As Single = 12
+        Const boxHeight As Single = 150
+        Dim boxWidth As Single = (ContentWidth - gap * (perRow - 1)) / perRow
+        Dim index As Integer = 0
+        While index < images.Count
+            Dim first As Integer = index
+            Dim count As Integer = Math.Min(perRow, images.Count - first)
+            Dim captionHeight As Single = 0
+            For i As Integer = first To first + count - 1
+                Dim text As String = If(i < captions.Count, Trim(captions(i) & ""), "")
+                If text <> "" Then captionHeight = Math.Max(captionHeight, g.MeasureString(text, FontSmall, CInt(boxWidth)).Height + 2)
+            Next
+            Dim pictureHeight As Single = 0
+            For i As Integer = first To first + count - 1
+                Dim scale As Single = Math.Min(boxWidth / images(i).Width, boxHeight / images(i).Height)
+                pictureHeight = Math.Max(pictureHeight, images(i).Height * scale)
+            Next
+            Dim block As New Block()
+            block.Height = 4 + pictureHeight + 3 + captionHeight + 8
+            block.Draw = Sub(gr As Graphics, x As Single, y As Single)
+                             Dim oldMode As InterpolationMode = gr.InterpolationMode
+                             gr.InterpolationMode = InterpolationMode.HighQualityBicubic
+                             For i As Integer = first To first + count - 1
+                                 Dim left As Single = x + (i - first) * (boxWidth + gap)
+                                 Dim scale As Single = Math.Min(boxWidth / images(i).Width, boxHeight / images(i).Height)
+                                 Dim width As Single = images(i).Width * scale
+                                 Dim height As Single = images(i).Height * scale
+                                 Dim target As New RectangleF(left + (boxWidth - width) / 2, y + 4 + (pictureHeight - height), width, height)
+                                 gr.DrawImage(images(i), target)
+                                 gr.DrawRectangle(Pens.Silver, target.Left, target.Top, target.Width, target.Height)
+                                 Dim text As String = If(i < captions.Count, Trim(captions(i) & ""), "")
+                                 If text <> "" Then
+                                     Using centre As New StringFormat() With {.Alignment = StringAlignment.Center}
+                                         gr.DrawString(text, FontSmall, Brushes.Black, New RectangleF(left, y + 4 + pictureHeight + 3, boxWidth, captionHeight + 2), centre)
+                                     End Using
+                                 End If
+                             Next
+                             gr.InterpolationMode = oldMode
+                         End Sub
+            Blocks.Add(block)
+            index += count
+        End While
+        AddSpace(6)
     End Sub
 
     ''' <summary>

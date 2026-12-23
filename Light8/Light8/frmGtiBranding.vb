@@ -19,6 +19,7 @@ Public Class frmGtiBranding
     Private ReadOnly slots As New List(Of PictureSlot)
     Private ReadOnly chkLayout As New CheckBox()
     Private ReadOnly chkWatermark As New CheckBox()
+    Private ReadOnly chkLogoRight As New CheckBox()
     Private ReadOnly numStrength As New NumericUpDown()
     Private ReadOnly txtFooter As New TextBox()
     Private ReadOnly txtBank As New TextBox()
@@ -62,8 +63,12 @@ Public Class frmGtiBranding
         pageLogo.Controls.Add(chkLayout)
 
         AddCaption(pageLogo, "Company logo", 14, 44, True)
-        AddCaption(pageLogo, "Printed at the top of every document. A wide picture (a letterhead banner) is printed large.", 14, 62)
+        AddCaption(pageLogo, "Printed at the top of every document.", 14, 62)
         AddSlot(pageLogo, "LogoImage", 14, 84, 330, 120)
+        chkLogoRight.Name = "chkLogoRight"
+        chkLogoRight.Text = "Print the logo on the right," & vbCrLf & "under the document number"
+        chkLogoRight.SetBounds(172, 205, 204, 34)
+        pageLogo.Controls.Add(chkLogoRight)
 
         AddCaption(pageLogo, "Watermark", 380, 44, True)
         chkWatermark.Name = "chkWatermark"
@@ -80,9 +85,9 @@ Public Class frmGtiBranding
         pageLogo.Controls.Add(numStrength)
 
         AddCaption(pageLogo, "Dealer and brand logos", 14, 250, True)
-        AddCaption(pageLogo, "Up to four logos, printed in a row at the bottom of every page.", 14, 268)
+        AddCaption(pageLogo, "Up to six logos, printed in a row at the bottom of every page.", 14, 268)
         For i As Integer = 1 To GtiMaxFooterLogos
-            AddSlot(pageLogo, "FooterLogo" & i, 14 + (i - 1) * 180, 290, 168, 70)
+            AddSlot(pageLogo, "FooterLogo" & i, 14 + (i - 1) * 120, 290, 112, 70)
         Next
 
         AddCaption(pageLogo, "Footer text", 14, 408, True)
@@ -188,10 +193,12 @@ Public Class frmGtiBranding
         Dim slot As New PictureSlot() With {.Setting = setting}
         slot.Box = New PictureBox() With {.Name = "pic" & setting, .BorderStyle = BorderStyle.FixedSingle, .SizeMode = PictureBoxSizeMode.Zoom, .BackColor = Color.White}
         slot.Box.SetBounds(x, y, width, height)
-        Dim btnChoose As New Button() With {.Name = "btnChoose" & setting, .Text = "Choose..."}
-        btnChoose.SetBounds(x, y + height + 4, 76, 26)
-        Dim btnRemove As New Button() With {.Name = "btnRemove" & setting, .Text = "Remove"}
-        btnRemove.SetBounds(x + 80, y + height + 4, 70, 26)
+        ' A narrow slot gets two narrow buttons, so six slots fit next to each other.
+        Dim narrow As Boolean = width < 150
+        Dim btnChoose As New Button() With {.Name = "btnChoose" & setting, .Text = If(narrow, "Choose", "Choose...")}
+        btnChoose.SetBounds(x, y + height + 4, If(narrow, (width - 2) \ 2, 76), 26)
+        Dim btnRemove As New Button() With {.Name = "btnRemove" & setting, .Text = If(narrow, "Clear", "Remove")}
+        btnRemove.SetBounds(If(narrow, x + width - (width - 2) \ 2, x + 80), y + height + 4, If(narrow, (width - 2) \ 2, 70), 26)
         page.Controls.AddRange(New Control() {slot.Box, btnChoose, btnRemove})
         slots.Add(slot)
         AddHandler btnChoose.Click, Sub()
@@ -240,6 +247,7 @@ Public Class frmGtiBranding
         GtiForgetSettings()
         chkLayout.Checked = GtiUseNewLayout()
         chkWatermark.Checked = GtiSettingOn("WatermarkOn", True)
+        chkLogoRight.Checked = GtiLogoOnRight()
         numStrength.Value = GtiWatermarkStrength()
         txtFooter.Text = GtiSetting("FooterText", "")
         For Each slot As PictureSlot In slots
@@ -281,6 +289,7 @@ Public Class frmGtiBranding
             Cursor = Cursors.WaitCursor
             GtiSaveSetting("NewDocumentLayout", If(chkLayout.Checked, "Y", "N"))
             GtiSaveSetting("WatermarkOn", If(chkWatermark.Checked, "Y", "N"))
+            GtiSaveSetting("LogoPosition", If(chkLogoRight.Checked, "right", "left"))
             GtiSaveSetting("WatermarkStrength", CInt(numStrength.Value).ToString())
             GtiSaveSetting("FooterText", Trim(txtFooter.Text))
             For Each slot As PictureSlot In slots

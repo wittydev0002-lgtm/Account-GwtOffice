@@ -35,6 +35,9 @@ Light8
  </summary>
  <remarks></remarks>
 </member>
+<member name="M:Light8.frmLight8.GtiShowDashboard(System.Boolean)">
+ <summary>Fills the amounts of the Dashboard page. Without "force" at most once a minute.</summary>
+</member>
 <member name="M:Light8.frmProjectClaims.GtiIsTextColumn(System.Int32)">
  <summary>Columns this file looks after; the older number formatting of the grid must leave them alone.</summary>
 </member>
@@ -265,6 +268,9 @@ Light8
  named in Organization Settings. The caller owns the picture and disposes it.
  </summary>
 </member>
+<member name="M:Light8.GtiSettings.GtiLogoOnRight">
+ <summary>True when the logo is printed on the right, under the document number; False for the top left corner.</summary>
+</member>
 <member name="M:Light8.GtiSettings.GtiWatermarkImage">
  <summary>The picture behind the text of a page: an own watermark picture, or else the logo. Nothing when switched off.</summary>
 </member>
@@ -386,6 +392,12 @@ Light8
 <member name="M:Light8.GtiPagePrinter.AddText(System.Drawing.Graphics,System.String,System.String)">
  <summary>A long text, split into paragraphs so it can continue on the next page.</summary>
 </member>
+<member name="M:Light8.GtiPagePrinter.AddPictures(System.Drawing.Graphics,System.String,System.Collections.Generic.List{System.Drawing.Image},System.Collections.Generic.List{System.String})">
+ <summary>
+ Small pictures, three in a row, each with an optional caption under it. A row stays together on a page.
+ The pictures must be registered with Keep, so they live as long as the printer.
+ </summary>
+</member>
 <member name="M:Light8.GtiPagePrinter.AddTotals(System.Drawing.Graphics,System.Collections.Generic.List{System.String[]},System.String,System.Boolean)">
  <summary>
  The totals at the right, with an optional text at the left of them. The last total is the amount to pay and is
@@ -425,6 +437,9 @@ Light8
 <member name="F:Light8.GtiPrintJob.AttachType">
  <summary>Record the attachments of this document belong to, or empty.</summary>
 </member>
+<member name="F:Light8.GtiPrintJob.PictureType">
+ <summary>Document type when pictures can be added to the story of this document, otherwise empty.</summary>
+</member>
 <member name="M:Light8.GtiPrintJob.SavePdf(System.String)">
  <summary>Saves the document as a PDF file.</summary>
 </member>
@@ -451,6 +466,9 @@ Light8
 </member>
 <member name="F:Light8.GtiDocuments.DocumentLine.TextOnly">
  <summary>A line without price and total: a heading or comment between the items.</summary>
+</member>
+<member name="F:Light8.GtiDocuments.DocumentData.Pictures">
+ <summary>Pictures that belong to the story of the document, printed under the notes.</summary>
 </member>
 <member name="M:Light8.GtiDocuments.GtiDocumentJob(System.Int64,System.String)">
  <summary>The print job of a customer document, or Nothing when the type has no new layout or the document does not exist.</summary>
@@ -493,6 +511,84 @@ Light8
 </member>
 <member name="M:Light8.GtiAttachments.GtiShowAttachments(System.Windows.Forms.Form,System.String,System.String,System.String)">
  <summary>Shows the files of a record: add, open, save a copy, remove.</summary>
+</member>
+<member name="M:Light8.GtiDashboard.GtiFinancialYearStart(System.DateTime)">
+ <summary>First day of the financial year that contains a date.</summary>
+</member>
+<member name="M:Light8.GtiDashboard.GtiSalesBetween(System.DateTime,System.DateTime)">
+ <summary>Sales without VAT from a day up to (not including) another day, less credit notes.</summary>
+</member>
+<member name="M:Light8.GtiDashboard.GtiExpensesBetween(System.DateTime,System.DateTime)">
+ <summary>Expenses from a day up to (not including) another day: the postings to the expense accounts.</summary>
+</member>
+<member name="M:Light8.GtiDashboard.GtiLoadDashboard(System.DateTime)">
+ <summary>Reads all figures of the Dashboard for a day (normally today).</summary>
+</member>
+<member name="T:Light8.GtiDocumentPictures">
+ <summary>
+ Pictures that belong to the story of an invoice, a quotation or a pro forma invoice. They are kept in the company
+ database and are printed as small pictures under the notes of the document, each with its own caption.
+ </summary>
+</member>
+<member name="F:Light8.GtiDocumentPictures.GtiMaxDocumentPictures">
+ <summary>Most pictures one document can carry.</summary>
+</member>
+<member name="F:Light8.GtiDocumentPictures.GtiDocumentPictureSide">
+ <summary>Longest side of a stored picture, in pixels.</summary>
+</member>
+<member name="M:Light8.GtiDocumentPictures.GtiDocumentHasPictures(System.String)">
+ <summary>True for the documents that can carry pictures.</summary>
+</member>
+<member name="M:Light8.GtiDocumentPictures.GtiLoadDocumentPictures(System.String,System.Int64)">
+ <summary>The pictures of a document, in the order they are printed.</summary>
+</member>
+<member name="M:Light8.GtiDocumentPictures.GtiAddDocumentPicture(System.String,System.Int64,System.String,System.String)">
+ <summary>Adds a picture file to a document. Returns an empty text, or the reason why it was not added.</summary>
+</member>
+<member name="M:Light8.GtiDocumentPictures.GtiCropDocumentPicture(System.Int32,System.Drawing.Rectangle)">
+ <summary>Keeps only a part of a stored picture. The area is given in pixels of the stored picture.</summary>
+</member>
+<member name="M:Light8.GtiDocumentPictures.GtiCopyDocumentPictures(System.String,System.Int64,System.String,System.Int64)">
+ <summary>Copies the pictures of one document to another, for example from a quote to the pro forma made from it.</summary>
+</member>
+<member name="M:Light8.GtiDocumentPictures.GtiShowDocumentPictures(System.Windows.Forms.Form,System.String,System.Int64,System.String)">
+ <summary>Shows the pictures of a document: add, crop, caption, order, remove. Returns True when something was changed.</summary>
+</member>
+<member name="T:Light8.frmGtiDocumentPictures">
+ <summary>The pictures of one document.</summary>
+</member>
+<member name="F:Light8.frmGtiDocumentPictures.Changed">
+ <summary>True when a picture was added, changed or removed.</summary>
+</member>
+<member name="M:Light8.frmGtiDocumentPictures.LoadPictures(System.Int32)">
+ <summary>Reads the pictures again and selects one of them.</summary>
+</member>
+<member name="M:Light8.frmGtiDocumentPictures.SaveCaption">
+ <summary>Stores the caption that was typed for the picture it was typed for.</summary>
+</member>
+<member name="M:Light8.frmGtiDocumentPictures.AddFiles(System.String[])">
+ <summary>Adds picture files (also used by the tests).</summary>
+</member>
+<member name="M:Light8.frmGtiDocumentPictures.MoveSelected(System.Int32)">
+ <summary>Moves the selected picture one place earlier (-1) or later (1).</summary>
+</member>
+<member name="M:Light8.frmGtiDocumentPictures.RemoveAt(System.Int32)">
+ <summary>Removes a picture without asking (also used by the tests).</summary>
+</member>
+<member name="T:Light8.frmGtiCropPicture">
+ <summary>Crop window: the part of the picture to keep is drawn with the mouse.</summary>
+</member>
+<member name="F:Light8.frmGtiCropPicture.Selection">
+ <summary>The chosen part, in pixels of the picture.</summary>
+</member>
+<member name="M:Light8.frmGtiCropPicture.MarkArea(System.Drawing.Point,System.Drawing.Point)">
+ <summary>Marks the area between two points of the canvas (also used by the tests).</summary>
+</member>
+<member name="M:Light8.frmGtiCropPicture.MarkFraction(System.Single,System.Single,System.Single,System.Single)">
+ <summary>Marks a part of the picture given as fractions of its width and height (used by the tests).</summary>
+</member>
+<member name="M:Light8.frmGtiCropPicture.PictureArea">
+ <summary>The marked area in pixels of the picture.</summary>
 </member>
 <member name="T:Light8.frmGtiDocumentViewer">
  <summary>
@@ -634,6 +730,18 @@ Light8
  <summary>
  One job sheet: who it is for, what has to be done, the work done, labour hours, materials used,
  up to five photos, and the customer's sign-off with the place where it was signed.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiJobSheet.MatchingCustomers(System.String)">
+ <summary>
+ The customers that match what was typed: first the names that begin with it, then the names in which
+ another word begins with it. Nothing typed gives no customers, so the whole list is never shown.
+ </summary>
+</member>
+<member name="M:Light8.frmGtiJobSheet.DefaultSiteAddress(System.String)">
+ <summary>
+ The site address starts as the customer's own address. A customer with several sites gets the address
+ of the site chosen under "Project / site" instead. An address the user typed is never replaced.
  </summary>
 </member>
 <member name="T:Light8.frmGtiSignaturePad">

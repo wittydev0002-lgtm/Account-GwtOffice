@@ -428,14 +428,14 @@
     </dependentAssembly>
   </dependency>
   <dependency>
-    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="Light8.exe" size="11791360">
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="Light8.exe" size="11817984">
       <assemblyIdentity name="Light8" version="1.0.0.0" language="neutral" processorArchitecture="x86" />
       <hash>
         <dsig:Transforms>
           <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
         </dsig:Transforms>
         <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-        <dsig:DigestValue>2xOVypMrJJw+jFDRe0Wiht0WpWR+W9wYb6yXt0k8A+U=</dsig:DigestValue>
+        <dsig:DigestValue>suFXnvWg5Eyn3lViAjb56dLxo9ZCnUGZj581IoUkKag=</dsig:DigestValue>
       </hash>
     </dependentAssembly>
   </dependency>

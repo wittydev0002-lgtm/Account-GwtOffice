@@ -61,6 +61,8 @@ Module GtiSettings
                 & "Documents INT NOT NULL DEFAULT 0, " _
                 & "Summary NVARCHAR(1000) NOT NULL DEFAULT '')")
         End If
+
+        GtiEnsureDocumentPictureSchema()
     End Sub
 
 #End Region
@@ -181,7 +183,7 @@ Module GtiSettings
 
 #Region "Branding"
 
-    Public Const GtiMaxFooterLogos As Integer = 4
+    Public Const GtiMaxFooterLogos As Integer = 6
 
     ''' <summary>
     ''' The company logo for documents: the one saved under Documents and Branding, or else the picture file
@@ -195,6 +197,11 @@ Module GtiSettings
         Catch ex As Exception
         End Try
         Return Nothing
+    End Function
+
+    ''' <summary>True when the logo is printed on the right, under the document number; False for the top left corner.</summary>
+    Public Function GtiLogoOnRight() As Boolean
+        Return GtiSetting("LogoPosition", "right") <> "left"
     End Function
 
     ''' <summary>The picture behind the text of a page: an own watermark picture, or else the logo. Nothing when switched off.</summary>

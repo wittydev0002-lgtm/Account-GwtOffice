@@ -15,6 +15,8 @@ Public Class GtiPrintJob
     ''' <summary>Record the attachments of this document belong to, or empty.</summary>
     Public AttachType As String = ""
     Public AttachKey As String = ""
+    ''' <summary>Document type when pictures can be added to the story of this document, otherwise empty.</summary>
+    Public PictureType As String = ""
 
     ''' <summary>Saves the document as a PDF file.</summary>
     Public Sub SavePdf(ByVal fileName As String)
@@ -150,6 +152,8 @@ Module GtiDocuments
         Public Details As New List(Of String())
         Public Lines As New List(Of DocumentLine)
         Public Notes As String = ""
+        ''' <summary>Pictures that belong to the story of the document, printed under the notes.</summary>
+        Public Pictures As New List(Of GtiDocumentPictures.GtiDocumentPicture)
         Public VatRate As Double
         Public Currency As String
         Public Rate As Double = 1
@@ -193,6 +197,7 @@ Module GtiDocuments
         job.DocumentNumber = documentNumber
         job.AttachType = type
         job.AttachKey = documentNumber.ToString()
+        If GtiDocumentHasPictures(type) Then job.PictureType = type
         job.CreatePrinter = Function() As GtiPagePrinter
                                 Dim data As DocumentData = LoadDocument(documentNumber, type)
                                 Dim printer As New GtiPagePrinter()
@@ -218,7 +223,7 @@ Module GtiDocuments
         Select Case type
             Case GtiDocInvoice
                 Dim main As DataTable = GtiTable("SELECT m.*, c.AccountName, c.Address1, c.Address2, c.Address3, c.Address4, c.PhoneNumber, c.Cellphone, " _
-                    & "c.VatNumber, c.EmailAddress, c.PaymentDueIn FROM CustomerSalesMain m LEFT JOIN Customers c ON c.AccountNumber = m.CustomerId " _
+                    & "c.VatNumber, c.BPNumber, c.EmailAddress, c.PaymentDueIn FROM CustomerSalesMain m LEFT JOIN Customers c ON c.AccountNumber = m.CustomerId " _
                     & "WHERE m.InvoiceNumber = ?", CInt(number))
                 If main.Rows.Count = 0 Then Return data
                 Dim row As DataRow = main.Rows(0)
@@ -244,6 +249,10 @@ Module GtiDocuments
                 If main.Rows.Count = 0 Then Return data
                 Dim row As DataRow = main.Rows(0)
                 FillParty(data, row, "CustomerName", "ContactNumber", "TaxNumber")
+                ' Quotations keep their own copy of the customer; the company registration number comes from the account.
+                If GtiText(row, "CustomerAccountNumber") <> "" Then
+                    AddIf(data.Party, Convert.ToString(GtiScalar("SELECT BPNumber FROM Customers WHERE AccountNumber = ?", GtiText(row, "CustomerAccountNumber"))), "CK No: ")
+                End If
                 data.Details.Add(New String() {"Date", GtiDateText(row("TransDate"))})
                 If GtiText(row, "CustomerAccountNumber") <> "" Then data.Details.Add(New String() {"Account", GtiText(row, "CustomerAccountNumber")})
                 If GtiText(row, "SalesAgent") <> "" Then data.Details.Add(New String() {"Sales person", GtiText(row, "SalesAgent")})
@@ -254,7 +263,7 @@ Module GtiDocuments
 
             Case GtiDocCreditNote
                 Dim main As DataTable = GtiTable("SELECT m.*, c.AccountName, c.Address1, c.Address2, c.Address3, c.Address4, c.PhoneNumber, c.Cellphone, " _
-                    & "c.VatNumber, c.EmailAddress FROM CreditNotesMain m LEFT JOIN Customers c ON c.AccountNumber = m.AccountId " _
+                    & "c.VatNumber, c.BPNumber, c.EmailAddress FROM CreditNotesMain m LEFT JOIN Customers c ON c.AccountNumber = m.AccountId " _
                     & "WHERE m.NoteNumber = ?", CInt(number))
                 If main.Rows.Count = 0 Then Return data
                 Dim row As DataRow = main.Rows(0)
@@ -269,6 +278,13 @@ Module GtiDocuments
         End Select
 
         data.Found = True
+        If GtiDocumentHasPictures(type) Then
+            Try
+                data.Pictures = GtiLoadDocumentPictures(type, number)
+            Catch ex As Exception
+                ' A document is never held back by its pictures.
+            End Try
+        End If
         GtiGetDocumentCurrency(type, number, data.Currency, data.Rate)
         If data.Currency <> GtiBaseCurrency() Then data.Details.Add(New String() {"Currency", data.Currency})
 
@@ -300,6 +316,8 @@ Module GtiDocuments
         Dim phone As String = Trim(GtiText(row, phoneColumn) & " " & GtiText(row, "Cellphone"))
         AddIf(data.Party, phone, "Tel: ")
         AddIf(data.Party, GtiText(row, vatColumn), "VAT No: ")
+        ' The customer's company registration (CK) number: "Company Reg. No." on the customer's record.
+        If row.Table.Columns.Contains("BPNumber") Then AddIf(data.Party, GtiText(row, "BPNumber"), "CK No: ")
     End Sub
 
     Private Sub BuildDocument(ByVal p As GtiPagePrinter, ByVal g As Graphics, ByVal data As DocumentData)
@@ -370,6 +388,17 @@ Module GtiDocuments
         End If
 
         p.AddText(g, If(data.Type = GtiDocQuotation OrElse data.Type = GtiDocProforma, "TERMS AND NOTES", "NOTES"), data.Notes)
+        If data.Pictures.Count > 0 Then
+            Dim images As New List(Of Image)
+            Dim captions As New List(Of String)
+            For Each item As GtiDocumentPictures.GtiDocumentPicture In data.Pictures
+                Dim picture As Image = p.Keep(GtiImageFromBytes(item.Bytes))
+                If picture Is Nothing Then Continue For
+                images.Add(picture)
+                captions.Add(item.Caption)
+            Next
+            p.AddPictures(g, If(Trim(data.Notes & "") = "", "PICTURES", ""), images, captions)
+        End If
         Dim standard As String = GtiSetting("Note" & data.Type.Replace(" ", ""), "")
         If Trim(standard) <> "" Then p.AddText(g, "", standard)
     End Sub
@@ -551,6 +580,7 @@ Module GtiDocuments
             AddIf(party, GtiText(data.Customer, column))
         Next
         AddIf(party, GtiText(data.Customer, "VatNumber"), "VAT No: ")
+        AddIf(party, GtiText(data.Customer, "BPNumber"), "CK No: ")
         Dim details As New List(Of String())
         details.Add(New String() {"Statement date", data.ToDate.ToString("dd-MM-yyyy")})
         If Not unpaidOnly Then details.Add(New String() {"Period", data.FromDate.ToString("dd-MM-yyyy") & " to " & data.ToDate.ToString("dd-MM-yyyy")})

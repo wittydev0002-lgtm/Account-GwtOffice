@@ -57,6 +57,11 @@ Partial Public Class frmQuotation
             GtiRun(transaction, "UPDATE ControlNumbers SET Proforma = ? WHERE ISNULL(Proforma, 0) < ?", proformaNumber, proformaNumber)
             transaction.Commit()
             transaction = Nothing
+            Try
+                GtiCopyDocumentPictures(GtiDocQuotation, quoteNumber, GtiDocProforma, proformaNumber)
+            Catch
+                ' The pro forma is made; pictures can be added to it again by hand.
+            End Try
 
             GtiLogActivity("ProformaMain", "Quote " & quoteNumber & " converted to pro forma " & proformaNumber)
             Cursor = Cursors.Default

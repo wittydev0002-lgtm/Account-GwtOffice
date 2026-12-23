@@ -18,6 +18,7 @@ Public Class frmGtiDocumentViewer
     Private ReadOnly txtRate As New TextBox()
     Private ReadOnly lblRate As New Label()
     Private ReadOnly btnAttachments As New Button()
+    Private ReadOnly btnPictures As New Button()
 
     Public Shared Sub ShowJob(ByVal owner As Form, ByVal job As GtiPrintJob)
         Using viewer As New frmGtiDocumentViewer(job)
@@ -31,13 +32,13 @@ Public Class frmGtiDocumentViewer
         Me.Text = job.Name & If(job.CustomerName <> "", " - " & job.CustomerName, "")
         Me.Font = New Font("Segoe UI", 9.0F)
         Me.StartPosition = FormStartPosition.CenterParent
-        Me.ClientSize = New Size(1000, 760)
+        Me.ClientSize = New Size(1180, 760)
         Me.MinimizeBox = False
         Me.ShowInTaskbar = False
         Me.ShowIcon = False
         Me.KeyPreview = True
 
-        Dim bar As New Panel() With {.Dock = DockStyle.Top, .Height = 44, .BackColor = Color.WhiteSmoke}
+        Dim bar As New Panel() With {.Width = Me.ClientSize.Width, .Dock = DockStyle.Top, .Height = 44, .BackColor = Color.WhiteSmoke}
         Dim left As Integer = 8
         Dim add As Func(Of String, String, Integer, Button) =
             Function(name As String, text As String, width As Integer) As Button
@@ -109,6 +110,19 @@ Public Class frmGtiDocumentViewer
                                                  GtiShowAttachments(Me, job.AttachType, job.AttachKey, job.Name)
                                                  ShowAttachmentCount()
                                              End Sub
+        End If
+
+        If job.PictureType <> "" Then
+            btnPictures.Name = "btnPictures"
+            btnPictures.SetBounds(left, 8, 104, 28)
+            bar.Controls.Add(btnPictures)
+            left += 110
+            ShowPictureCount()
+            AddHandler btnPictures.Click, Sub()
+                                              Dim changed As Boolean = GtiShowDocumentPictures(Me, job.PictureType, job.DocumentNumber, job.Name)
+                                              ShowPictureCount()
+                                              If changed Then Reload()
+                                          End Sub
         End If
 
         Dim btnClose As New Button() With {.Name = "btnClose", .Text = "Close", .Anchor = AnchorStyles.Top Or AnchorStyles.Right}
@@ -203,6 +217,11 @@ Public Class frmGtiDocumentViewer
     Private Sub ShowAttachmentCount()
         Dim count As Integer = GtiAttachmentCount(job.AttachType, job.AttachKey)
         btnAttachments.Text = "Attachments" & If(count > 0, " (" & count & ")", "...")
+    End Sub
+
+    Private Sub ShowPictureCount()
+        Dim count As Integer = GtiDocumentPictureCount(job.PictureType, job.DocumentNumber)
+        btnPictures.Text = "Pictures" & If(count > 0, " (" & count & ")", "...")
     End Sub
 
     Private Sub ApplyCurrency(ByVal sender As Object, ByVal e As EventArgs)

@@ -75,7 +75,7 @@ Module GtiAttachments
             Dim grid As New DataGridView() With {.Name = "gridAttachments", .Dock = DockStyle.Fill}
             GtiStyleListGrid(grid)
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
-            Dim bottom As New Panel() With {.Dock = DockStyle.Bottom, .Height = 44}
+            Dim bottom As New Panel() With {.Width = window.ClientSize.Width, .Dock = DockStyle.Bottom, .Height = 44}
             Dim btnAdd As New Button() With {.Name = "btnAdd", .Text = "Add file..."}
             btnAdd.SetBounds(10, 8, 90, 28)
             Dim btnOpen As New Button() With {.Name = "btnOpen", .Text = "Open"}
