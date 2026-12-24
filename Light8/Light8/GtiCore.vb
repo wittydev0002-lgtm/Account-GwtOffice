@@ -155,7 +155,25 @@ Module GtiCore
         End Using
     End Function
 
+    ''' <summary>
+    ''' New tables are created in the schema that holds the program's own tables (normally dbo). Without this,
+    ''' a login whose default schema does not exist on the server gets "The default schema does not exist".
+    ''' </summary>
+    Private Function GtiQualifyNewTables(ByVal sql As String) As String
+        If sql Is Nothing OrElse sql.IndexOf("CREATE TABLE ", StringComparison.OrdinalIgnoreCase) < 0 Then Return sql
+        Dim schema As String = "dbo"
+        Try
+            Dim value As Object = GtiScalar("SELECT TOP 1 TABLE_SCHEMA FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'Users' AND TABLE_TYPE = 'BASE TABLE' ORDER BY CASE WHEN TABLE_SCHEMA = 'dbo' THEN 0 ELSE 1 END")
+            If value IsNot Nothing AndAlso Not IsDBNull(value) AndAlso CStr(value).Trim() <> "" Then schema = CStr(value).Trim()
+        Catch ex As Exception
+            schema = "dbo"
+        End Try
+        Return System.Text.RegularExpressions.Regex.Replace(sql, "CREATE TABLE\s+(?=Gti)", "CREATE TABLE [" & schema.Replace("]", "]]") & "].",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+    End Function
+
     Public Function GtiExecute(ByVal sql As String, ByVal ParamArray args As Object()) As Integer
+        sql = GtiQualifyNewTables(sql)
         Using cmd As OleDbCommand = GtiCommand(sql, args)
             Return cmd.ExecuteNonQuery()
         End Using

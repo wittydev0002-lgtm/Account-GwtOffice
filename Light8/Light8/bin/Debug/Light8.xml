@@ -108,6 +108,12 @@ Light8
 <member name="F:Light8.GtiCore.GtiPresetProjectCustomerNumber">
  <summary>Client to pre-select when a new project is started from the client's project list.</summary>
 </member>
+<member name="M:Light8.GtiCore.GtiQualifyNewTables(System.String)">
+ <summary>
+ New tables are created in the schema that holds the program's own tables (normally dbo). Without this,
+ a login whose default schema does not exist on the server gets "The default schema does not exist".
+ </summary>
+</member>
 <member name="M:Light8.GtiCore.GtiEnsureSchema">
  <summary>
  Adds the columns the Phase 1 upgrade needs. Only ever adds; existing columns and data are not touched,
